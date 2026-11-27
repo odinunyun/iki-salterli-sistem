@@ -1705,6 +1705,151 @@
     .btn-primary:hover {
       background: #67e8f9;
     }
+
+    /* Mobil Responsive Düzenlemeler (iPhone 13 / Dar Ekranlar) */
+    @media (max-width: 540px) {
+      body {
+        padding: 10px;
+      }
+
+      .app-shell {
+        gap: 8px;
+      }
+
+      .main-grid,
+      .left-col,
+      .right-col {
+        gap: 8px;
+      }
+
+      .header-card {
+        padding: 10px 12px;
+        gap: 8px;
+      }
+
+      .header-stats {
+        width: 100%;
+        gap: 8px;
+      }
+
+      .stat-box {
+        flex: 1;
+        min-width: 0;
+        padding: 5px 8px;
+      }
+
+      .stat-val {
+        font-size: 0.95rem;
+      }
+
+      .section-card {
+        padding: 11px 12px;
+      }
+
+      .section-head {
+        margin-bottom: 8px;
+        font-size: 0.66rem;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .telemetry-box {
+        padding: 9px 10px;
+        margin-bottom: 8px;
+      }
+
+      .tel-top {
+        margin-bottom: 6px;
+      }
+
+      .tel-name {
+        font-size: 0.78rem;
+      }
+
+      .band-tag {
+        font-size: 0.62rem;
+        padding: 1px 5px;
+      }
+
+      .tel-reading {
+        font-size: 1rem;
+      }
+
+      .bar-track {
+        height: 12px;
+      }
+
+      .queue-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .q-card {
+        padding: 8px;
+        min-height: 68px;
+        gap: 5px;
+      }
+
+      .q-header {
+        font-size: 0.62rem;
+      }
+
+      .q-closed-badge {
+        display: none !important;
+      }
+
+      .q-empty {
+        font-size: 0.7rem;
+        margin-top: 2px;
+      }
+
+      .q-entry {
+        font-size: 0.72rem;
+        padding: 3px 6px;
+      }
+
+      .switches-row {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .sw-card {
+        padding: 10px;
+        gap: 6px;
+        border-radius: 10px;
+      }
+
+      .sw-pill {
+        font-size: 0.66rem;
+        padding: 2px 6px;
+      }
+
+      .sw-shortcut {
+        display: none;
+      }
+
+      .sw-wear-tag {
+        font-size: 0.6rem;
+        padding: 1px 5px;
+      }
+
+      .sw-subtitle {
+        font-size: 0.76rem;
+      }
+
+      .sw-row {
+        padding: 5px 7px;
+        font-size: 0.7rem;
+      }
+
+      .log-feed {
+        max-height: 120px;
+      }
+
+      .leaderboard-card {
+        padding: 11px 12px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1748,7 +1893,7 @@
   </div>
 
   <div class="app-shell" id="app-shell">
-    <!-- Sabotaj Başarılı Olunca Şalter Önerisi Bandı -->
+    <!-- Sabotaj Başarılı Olunca Şalter Önerisi Yeşil Vurgusu -->
     <div class="sabotage-banner" id="sabotage-banner">
       <div>
         <span>✓ SABOTAJ ÇÖZÜLDÜ — GÜVENLİ ŞALTER ÖNERİSİ:</span>
