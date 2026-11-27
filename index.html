@@ -1376,11 +1376,12 @@
       color: #cbd5e1;
       font-family: monospace;
       font-size: 0.78rem;
-      padding: 5px 12px;
+      padding: 6px 14px;
       border-radius: 999px;
       background: var(--panel-inner);
       border: 1px solid var(--border-light);
       transition: all 0.2s ease;
+      cursor: pointer;
     }
 
     .credit-link:hover {
@@ -1427,7 +1428,7 @@
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(4, 7, 12, 0.9);
+      background: rgba(4, 7, 12, 0.92);
       backdrop-filter: blur(6px);
       display: none;
       align-items: center;
@@ -1465,6 +1466,95 @@
     .modal-box ul {
       padding-left: 18px;
       margin: 10px 0 18px 0;
+    }
+
+    /* Ana Giriş Ekranı Menüsü */
+    .launch-screen-box {
+      max-width: 470px;
+      text-align: center;
+      border-color: rgba(34, 211, 238, 0.35);
+    }
+
+    .launch-badge {
+      display: inline-block;
+      font-family: monospace;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.4);
+      color: var(--cyan);
+      margin-bottom: 10px;
+    }
+
+    .launch-menu-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .launch-btn-primary {
+      width: 100%;
+      background: var(--cyan);
+      color: #041017;
+      border: none;
+      padding: 13px 18px;
+      border-radius: 9px;
+      font-family: monospace;
+      font-weight: 900;
+      font-size: 0.9rem;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.18s;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.25);
+    }
+
+    .launch-btn-primary:hover {
+      background: #67e8f9;
+      transform: translateY(-1px);
+    }
+
+    .launch-btn-secondary {
+      width: 100%;
+      background: var(--panel-inner);
+      border: 1px solid var(--border-light);
+      color: #e2e8f0;
+      padding: 12px 18px;
+      border-radius: 9px;
+      font-family: monospace;
+      font-weight: 800;
+      font-size: 0.84rem;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .launch-btn-secondary:hover {
+      border-color: var(--amber);
+      color: #fbbf24;
+    }
+
+    .launch-credit-row {
+      margin-top: 4px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .nick-step-box {
+      display: none;
+      margin-top: 16px;
+      text-align: left;
+      background: var(--panel-inner);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .nick-step-box.active {
+      display: block;
     }
 
     /* Pop-Out Sabotaj Açıklama Kutusu */
@@ -1720,11 +1810,11 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      margin: 16px 0;
+      margin: 10px 0 14px 0;
     }
 
     .login-input {
-      background: var(--panel-inner);
+      background: var(--panel);
       border: 1px solid var(--border-light);
       border-radius: 8px;
       padding: 11px 14px;
@@ -2261,33 +2351,79 @@
     </div>
   </div>
 
-  <!-- Operatör Giriş Ekranı Modalı -->
+  <!-- Ana Giriş Ekranı Modalı (Yeni Oyun / Oyun Nasıl Oynanır / Credit by Mustizsy) -->
   <div class="modal-overlay open" id="login-modal">
-    <div class="modal-box">
-      <h2 style="color: var(--cyan);">☢ REAKTÖR KONTROL GİRİŞİ</h2>
-      <p>Çekirdek kontrol paneline erişmek, rütbe/süre rekorlarını kaydetmek ve kademeleri açmak için operatör adını gir:</p>
-      <form id="login-form">
-        <div class="login-input-group">
-          <input type="text" id="username-input" class="login-input" placeholder="Operatör Kullanıcı Adı..." maxlength="18" autocomplete="off" />
-          <div class="login-error" id="login-error">Lütfen geçerli bir kullanıcı adı girin (en az 2 karakter).</div>
+    <div class="modal-box launch-screen-box">
+      <div class="launch-badge">☢ REAKTÖR KONTROL MERKEZİ</div>
+      <h2 style="color: #f8fafc; font-size: 1.3rem;">İKİ ŞALTERLİ SİSTEM</h2>
+      <p style="margin: 0; color: #94a3b8;">
+        Çekirdeği 0 veya 100 sınırına çarptırmadan dengele, gecikmeleri yönet ve kademeleri tamamla.
+      </p>
+
+      <div class="launch-menu-stack">
+        <button type="button" class="launch-btn-primary" id="start-new-game-btn">
+          ▶ YENİ OYUN
+        </button>
+
+        <button type="button" class="launch-btn-secondary" id="launch-how-to-play-btn">
+          ? OYUN NASIL OYNANIR
+        </button>
+
+        <div class="launch-credit-row">
+          <a
+            class="credit-link"
+            href="https://www.instagram.com/mustizsy/"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Instagram: @mustizsy"
+          >
+            <span class="credit-avatar-wrap">
+              <img
+                class="credit-avatar"
+                src="https://unavatar.io/instagram/mustizsy"
+                alt="Mustizsy"
+                onload="this.nextElementSibling.style.display='none'"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='inline'"
+              />
+              <span class="credit-fallback">IG</span>
+            </span>
+            <span>Credit by <strong>Mustizsy</strong></span>
+          </a>
         </div>
-        <div class="modal-actions">
-          <button type="submit" class="btn-primary">SİSTEME GİRİŞ YAP →</button>
-        </div>
-      </form>
+      </div>
+
+      <!-- Yeni Oyun'a basıldığında açılan kullanıcı adı (nick) giriş adımı -->
+      <div class="nick-step-box" id="nick-step-box">
+        <form id="login-form">
+          <label for="username-input" style="display:block; font-family:monospace; font-size:0.74rem; color:var(--cyan); font-weight:800;">
+            OPERATÖR NİCKİNİ GİR:
+          </label>
+          <div class="login-input-group">
+            <input type="text" id="username-input" class="login-input" placeholder="Nick yaz..." maxlength="18" autocomplete="off" />
+            <div class="login-error" id="login-error">Lütfen en az 2 karakterlik bir nick yaz.</div>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="top-btn" id="cancel-nick-btn">GERİ</button>
+            <button type="submit" class="btn-primary">OYUNA BAŞLA →</button>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
 
   <!-- Nasıl Oynanır Modalı -->
   <div class="modal-overlay" id="help-modal">
     <div class="modal-box">
-      <h2 style="color: var(--cyan);">? NASIL OYNANIR</h2>
-      <p>Amacın <strong>ISI</strong> ve <strong>YÜK</strong> değerlerini <code>0</code> veya <code>100</code> sınırına çarptırmadan kademeleri sırayla açmaktır.</p>
+      <h2 style="color: var(--cyan);">? OYUN NASIL OYNANIR</h2>
+      <p>
+        <strong>Oyunun Amacı:</strong> Çekirdekteki <strong>ISI</strong> ve <strong>YÜK</strong> değerlerini
+        <code>0</code> veya <code>100</code> sınırına çarptırmadan güvenli yeşil bantta tutmak ve tüm kademeleri tamamlamaktır.
+      </p>
       <ul>
-        <li><strong>Başlangıç Davranışı:</strong> Giriş yaptığında alarm ve sayaç bekler; herhangi bir şaltere ilk bastığında oyun başlar, sayaç ve alarm çalışır.</li>
-        <li><strong>Sabotaj Mini-Oyunu (Kademe 2+):</strong> Her 6 turda bir 12 düğümlü karıştırılmış hack bulmacası açılır. Açıklama penceresinde <strong>TAMAM</strong>'a bastığında sayaç başlar; doğru adımlarda <strong>+5s, +3s, +2s</strong> süre eklenir, yanlış seçimde sıra başa sarar ve süre bitene kadar deneyebilirsin.</li>
-        <li><strong>Kuyruk Tahmini:</strong> İleri kademelerde <code>T+2</code> kuyruğundaki sinyaller yaklaşık (<code>~+15</code>) veya gizli (<code>??</code>) görünür; <code>T+1</code> olunca netleşir.</li>
-        <li><strong>Kademe Özet Raporu:</strong> Her kademe bitiminde süre, hata, denge serisi ve <code>S / A / B</code> rütbe dökümü ekrana yansır.</li>
+        <li><strong>Şalter Kullanımı:</strong> <strong>ŞALTER A</strong> ve <strong>ŞALTER B</strong> bir değeri anında etkilerken diğer değeri <code>T+1</code> veya <code>T+2</code> tur sonra gecikmeli olarak değiştirir.</li>
+        <li><strong>Başlangıç Kuralı:</strong> Oyuna girdiğinde sistem beklemede durur; ne alarm çalar ne de sayaç ilerler. Herhangi bir şaltere ilk bastığında oyun başlar, sayaç ve alarm çalışır.</li>
+        <li><strong>Isınma &amp; Arıza Zinciri:</strong> Aynı şalteri üst üste zorlamak ısıtıp soğumaya sokabilir. Değerler güvenli bandın dışına çıkarsa kademeli arızalar oluşur.</li>
+        <li><strong>Sabotaj Bulmacası (Kademe 2+):</strong> Her 6 turda bir açılan bulmacada verilen 4 kodu sırayla seçerek hacki kırabilirsin.</li>
       </ul>
       <div class="modal-actions">
         <button class="btn-primary" id="close-help">ANLAŞILDI</button>
@@ -2626,7 +2762,7 @@
     let currentStageIdx = 0;
     let state = null;
     let gameStarted = false;
-    let manualSirenOverride = null; // null: otomatik (oyun başlayınca aktif), true/false: kullanıcı manuel aç/kapat
+    let manualSirenOverride = null;
     let leaderboardFilter = "all";
 
     let currentUser = null;
@@ -2935,7 +3071,6 @@
     window.addEventListener("DOMContentLoaded", () => {
       syncSirenState();
       renderLeaderboard();
-      setTimeout(() => document.getElementById("username-input").focus(), 80);
     });
 
     function randInt(min, max) {
@@ -3008,7 +3143,6 @@
         recommendedSwitch = null;
       }
 
-      // Kademe / sıfırlama yapıldığında oyun henüz şaltere basılmadığı için BEKLEMEDE başlar
       gameStarted = false;
       manualSirenOverride = null;
       pauseStageClock();
@@ -3130,7 +3264,6 @@
       runSabotageCountdownLoop();
     }
 
-    // Sabotaj Mini-Game Başlatıcı (Pop-out açıklama + TAMAM butonuyla sayaç başlatma)
     function startSabotageMiniGame() {
       sabotageActive = true;
       sabotageBriefAwaitingConfirm = true;
@@ -3791,6 +3924,49 @@
       });
     }
 
+    function openLaunchScreen(showNickBox = false) {
+      clearSabotageTimer();
+      recommendedSwitch = null;
+      gameStarted = false;
+      manualSirenOverride = null;
+      pauseStageClock();
+      currentUser = null;
+      stageAccumulatedMs = 0;
+      activeRunStartMs = null;
+      stageErrorCount = 0;
+      renderOperatorHud();
+      syncSirenState();
+
+      const nickBox = document.getElementById("nick-step-box");
+      const errEl = document.getElementById("login-error");
+      const inputEl = document.getElementById("username-input");
+
+      errEl.style.display = "none";
+      nickBox.classList.toggle("active", showNickBox);
+      document.getElementById("login-modal").classList.add("open");
+
+      if (showNickBox) {
+        setTimeout(() => inputEl.focus(), 60);
+      }
+    }
+
+    document.getElementById("start-new-game-btn").addEventListener("click", () => {
+      const nickBox = document.getElementById("nick-step-box");
+      nickBox.classList.add("active");
+      document.getElementById("login-error").style.display = "none";
+      const input = document.getElementById("username-input");
+      setTimeout(() => input.focus(), 60);
+    });
+
+    document.getElementById("cancel-nick-btn").addEventListener("click", () => {
+      document.getElementById("nick-step-box").classList.remove("active");
+      document.getElementById("login-error").style.display = "none";
+    });
+
+    document.getElementById("launch-how-to-play-btn").addEventListener("click", () => {
+      document.getElementById("help-modal").classList.add("open");
+    });
+
     document.getElementById("confirm-sabotage-brief-btn").addEventListener("click", confirmSabotageBriefAndStartTimer);
 
     document.getElementById("lb-filters").addEventListener("click", e => {
@@ -3819,25 +3995,13 @@
       currentUser = name;
       loadUserProfile(currentUser);
       document.getElementById("login-modal").classList.remove("open");
+      document.getElementById("nick-step-box").classList.remove("active");
 
       initGame(0, { resetClock: true, clearRecommendation: true });
     });
 
     document.getElementById("switch-user-btn").addEventListener("click", () => {
-      clearSabotageTimer();
-      recommendedSwitch = null;
-      gameStarted = false;
-      manualSirenOverride = null;
-      pauseStageClock();
-      currentUser = null;
-      stageAccumulatedMs = 0;
-      activeRunStartMs = null;
-      stageErrorCount = 0;
-      renderOperatorHud();
-      syncSirenState();
-      document.getElementById("username-input").value = "";
-      document.getElementById("login-modal").classList.add("open");
-      setTimeout(() => document.getElementById("username-input").focus(), 60);
+      openLaunchScreen(true);
     });
 
     document.getElementById("siren-beacon").addEventListener("click", e => {
