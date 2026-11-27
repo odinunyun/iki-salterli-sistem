@@ -290,12 +290,31 @@
       letter-spacing: 0.06em;
     }
 
+    .op-name-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
     .op-name {
       font-family: monospace;
       font-size: 0.84rem;
       font-weight: 800;
       color: var(--cyan);
       word-break: break-all;
+    }
+
+    .gm-badge {
+      font-family: monospace;
+      font-size: 0.6rem;
+      font-weight: 900;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(168, 85, 247, 0.22);
+      border: 1px solid rgba(168, 85, 247, 0.65);
+      color: #e9d5ff;
+      letter-spacing: 0.04em;
     }
 
     .op-switch-user {
@@ -482,6 +501,59 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Gizli GM Kontrol Paneli */
+    .gm-panel {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(88, 28, 135, 0.22), rgba(15, 23, 42, 0.95));
+      border: 1px solid rgba(168, 85, 247, 0.65);
+      box-shadow: 0 0 24px rgba(168, 85, 247, 0.18);
+      font-family: monospace;
+    }
+
+    .gm-panel.visible {
+      display: flex;
+    }
+
+    .gm-panel-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.74rem;
+      color: #e9d5ff;
+      font-weight: 800;
+    }
+
+    .gm-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .gm-btn {
+      background: var(--panel-inner);
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      color: #e2e8f0;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .gm-btn:hover {
+      border-color: #d8b4fe;
+      background: rgba(168, 85, 247, 0.22);
+      color: #fff;
     }
 
     .sabotage-banner {
@@ -1545,6 +1617,17 @@
       display: block;
     }
 
+    .gm-pass-box {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(168, 85, 247, 0.45);
+    }
+
+    .gm-pass-box.active {
+      display: block;
+    }
+
     .sabotage-popout-brief {
       display: none;
       background: linear-gradient(145deg, rgba(15, 29, 46, 0.98), rgba(9, 16, 27, 0.98));
@@ -1816,6 +1899,11 @@
       box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.16);
     }
 
+    .login-input.gm-pass-input:focus {
+      border-color: var(--purple);
+      box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.22);
+    }
+
     .login-error {
       font-family: monospace;
       font-size: 0.75rem;
@@ -2016,7 +2104,10 @@
       <div class="op-header">
         <div>
           <div class="op-tag">OPERATÖR</div>
-          <div class="op-name" id="hud-username">—</div>
+          <div class="op-name-row">
+            <span class="op-name" id="hud-username">—</span>
+            <span class="gm-badge" id="gm-badge" style="display:none;">GM</span>
+          </div>
         </div>
         <button class="op-switch-user" id="switch-user-btn" title="Kullanıcı Değiştir">DEĞİŞTİR</button>
       </div>
@@ -2039,6 +2130,25 @@
   </div>
 
   <div class="app-shell" id="app-shell">
+    <!-- Gizli GM Kontrol Paneli (admin + şifre ile aktif olur) -->
+    <div class="gm-panel" id="gm-panel">
+      <div class="gm-panel-top">
+        <span>👑 GM TEST KONTROL PANELİ — TÜM KADEMELER AÇIK</span>
+        <span id="gm-status-note" style="color:#c084fc; font-weight:700;">HAZIR</span>
+      </div>
+      <div class="gm-actions-row">
+        <button type="button" class="gm-btn" id="gm-jump-k1">K1</button>
+        <button type="button" class="gm-btn" id="gm-jump-k2">K2</button>
+        <button type="button" class="gm-btn" id="gm-jump-k3">K3</button>
+        <button type="button" class="gm-btn" id="gm-jump-k4">K4</button>
+        <button type="button" class="gm-btn" id="gm-jump-k5">K5</button>
+        <button type="button" class="gm-btn" id="gm-jump-inf">SONSUZ (∞)</button>
+        <button type="button" class="gm-btn" id="gm-center-core">ISI/YÜK = 50</button>
+        <button type="button" class="gm-btn" id="gm-cool-switches">ŞALTERLERİ SOĞUT</button>
+        <button type="button" class="gm-btn" id="gm-trigger-sabotage">SABOTAJ AÇ</button>
+      </div>
+    </div>
+
     <div class="sabotage-banner" id="sabotage-banner">
       <div>
         <span>✓ SABOTAJ ÇÖZÜLDÜ — GÜVENLİ ŞALTER ÖNERİSİ:</span>
@@ -2371,11 +2481,20 @@
           </label>
           <div class="login-input-group">
             <input type="text" id="username-input" class="login-input" placeholder="Nick yaz..." maxlength="18" autocomplete="off" />
+
+            <!-- admin yazıldığında açılan gizli GM şifre alanı -->
+            <div class="gm-pass-box" id="gm-pass-box">
+              <label for="gm-password-input" style="display:block; font-family:monospace; font-size:0.72rem; color:#d8b4fe; font-weight:800; margin-bottom:6px;">
+                🔒 ADMIN HESAPLARI İÇİN ŞİFRE GEREKLİ:
+              </label>
+              <input type="password" id="gm-password-input" class="login-input gm-pass-input" placeholder="Şifreyi yaz..." autocomplete="off" />
+            </div>
+
             <div class="login-error" id="login-error">Lütfen en az 2 karakterlik bir nick yaz.</div>
           </div>
           <div class="modal-actions">
             <button type="button" class="top-btn" id="cancel-nick-btn">GERİ</button>
-            <button type="submit" class="btn-primary">OYUNA BAŞLA →</button>
+            <button type="submit" class="btn-primary" id="login-submit-btn">OYUNA BAŞLA →</button>
           </div>
         </form>
       </div>
@@ -2680,6 +2799,7 @@
 
     const SABOTAGE_TURN_INTERVAL = 6;
     const STEP_BONUS_MS = [5000, 3000, 2000];
+    const GM_SECRET = "mustizsy";
 
     const STAGES = [
       {
@@ -2766,6 +2886,8 @@
     let leaderboardFilter = "all";
 
     let currentUser = null;
+    let isGmMode = false;
+    let awaitingGmPassword = false;
     let unlockedStageMax = 0;
     let stageAccumulatedMs = 0;
     let activeRunStartMs = null;
@@ -2842,6 +2964,7 @@
           if (!raw) continue;
           const parsed = JSON.parse(raw);
           const operatorName = parsed.username || key.replace(STORAGE_PREFIX, "");
+          if (operatorName.toLowerCase() === "admin") continue;
           const completions = parsed.stageCompletions || {};
           Object.keys(completions).forEach(stageKey => {
             const sIdx = Number(stageKey);
@@ -2888,7 +3011,7 @@
       tbody.innerHTML = rows
         .slice(0, 15)
         .map((r, idx) => {
-          const isMe = currentUser && r.username.toLowerCase() === currentUser.toLowerCase();
+          const isMe = currentUser && !isGmMode && r.username.toLowerCase() === currentUser.toLowerCase();
           return `
             <tr class="${isMe ? "me-row" : ""}">
               <td>#${idx + 1}</td>
@@ -2985,11 +3108,18 @@
 
     function renderOperatorHud() {
       const hud = document.getElementById("operator-hud");
+      const gmPanel = document.getElementById("gm-panel");
+      const gmBadge = document.getElementById("gm-badge");
+
       if (!currentUser) {
         hud.classList.remove("visible");
+        gmPanel.classList.remove("visible");
         return;
       }
       hud.classList.add("visible");
+      gmPanel.classList.toggle("visible", isGmMode);
+      gmBadge.style.display = isGmMode ? "inline-block" : "none";
+
       document.getElementById("hud-username").textContent = currentUser;
       document.getElementById("hud-stage-errors").textContent = String(stageErrorCount);
       updateTimerDisplay();
@@ -3025,8 +3155,9 @@
 
     function renderStageTabs() {
       const tabs = document.querySelectorAll("#stage-tabs .stage-tab");
+      const maxAccess = isGmMode ? STAGES.length - 1 : unlockedStageMax;
       tabs.forEach((btn, idx) => {
-        const isLocked = idx > unlockedStageMax;
+        const isLocked = idx > maxAccess;
         const isCompleted = Boolean(stageCompletions[idx]);
         btn.classList.toggle("locked", isLocked);
         btn.classList.toggle("completed", isCompleted);
@@ -3488,7 +3619,6 @@
         state.resources.ISI += currentStageIdx >= 2 ? 6 : 4;
       }
 
-      // Kademe 4 ve 5'te her 4 turda bir termal/kapasite dalgalanması
       if (currentStageIdx >= 3 && executedTurn % 4 === 0) {
         const surgeTarget = executedTurn % 8 === 0 ? "ISI" : "YUK";
         const surgeAmt = currentStageIdx >= 4 ? 5 : 4;
@@ -3634,27 +3764,29 @@
         const finalErrors = stageErrorCount;
         const earnedRank = computeRank(currentStageIdx, totalSec, finalErrors);
 
-        const candidateRec = {
-          durationSec: totalSec,
-          errors: finalErrors,
-          rank: earnedRank
-        };
-        const existingRec = stageCompletions[currentStageIdx];
-        if (isBetterRecord(candidateRec, existingRec)) {
-          stageCompletions[currentStageIdx] = candidateRec;
-        } else {
-          stageCompletions[currentStageIdx] = {
-            ...existingRec,
+        if (!isGmMode) {
+          const candidateRec = {
             durationSec: totalSec,
-            errors: finalErrors
+            errors: finalErrors,
+            rank: earnedRank
           };
-        }
+          const existingRec = stageCompletions[currentStageIdx];
+          if (isBetterRecord(candidateRec, existingRec)) {
+            stageCompletions[currentStageIdx] = candidateRec;
+          } else {
+            stageCompletions[currentStageIdx] = {
+              ...existingRec,
+              durationSec: totalSec,
+              errors: finalErrors
+            };
+          }
 
-        if (currentStageIdx + 1 > unlockedStageMax && currentStageIdx + 1 < STAGES.length) {
-          unlockedStageMax = currentStageIdx + 1;
+          if (currentStageIdx + 1 > unlockedStageMax && currentStageIdx + 1 < STAGES.length) {
+            unlockedStageMax = currentStageIdx + 1;
+          }
+          saveUserProfile();
+          renderOperatorHud();
         }
-        saveUserProfile();
-        renderOperatorHud();
 
         pushLog(
           executedTurn,
@@ -3938,6 +4070,19 @@
       });
     }
 
+    function syncAdminPassPrompt() {
+      const input = document.getElementById("username-input");
+      const passBox = document.getElementById("gm-pass-box");
+      const errEl = document.getElementById("login-error");
+      const isAdminNick = input.value.trim().toLowerCase() === "admin";
+
+      awaitingGmPassword = isAdminNick;
+      passBox.classList.toggle("active", isAdminNick);
+      if (isAdminNick) {
+        errEl.style.display = "none";
+      }
+    }
+
     function openLaunchScreen(showNickBox = false) {
       clearSabotageTimer();
       recommendedSwitch = null;
@@ -3945,6 +4090,8 @@
       manualSirenOverride = null;
       pauseStageClock();
       currentUser = null;
+      isGmMode = false;
+      awaitingGmPassword = false;
       stageAccumulatedMs = 0;
       activeRunStartMs = null;
       stageErrorCount = 0;
@@ -3954,7 +4101,11 @@
       const nickBox = document.getElementById("nick-step-box");
       const errEl = document.getElementById("login-error");
       const inputEl = document.getElementById("username-input");
+      const passInputEl = document.getElementById("gm-password-input");
 
+      inputEl.value = "";
+      passInputEl.value = "";
+      document.getElementById("gm-pass-box").classList.remove("active");
       errEl.style.display = "none";
       nickBox.classList.toggle("active", showNickBox);
       document.getElementById("login-modal").classList.add("open");
@@ -3969,11 +4120,19 @@
       nickBox.classList.add("active");
       document.getElementById("login-error").style.display = "none";
       const input = document.getElementById("username-input");
+      syncAdminPassPrompt();
       setTimeout(() => input.focus(), 60);
+    });
+
+    document.getElementById("username-input").addEventListener("input", () => {
+      syncAdminPassPrompt();
     });
 
     document.getElementById("cancel-nick-btn").addEventListener("click", () => {
       document.getElementById("nick-step-box").classList.remove("active");
+      document.getElementById("gm-pass-box").classList.remove("active");
+      document.getElementById("gm-password-input").value = "";
+      awaitingGmPassword = false;
       document.getElementById("login-error").style.display = "none";
     });
 
@@ -3996,18 +4155,44 @@
     document.getElementById("login-form").addEventListener("submit", e => {
       e.preventDefault();
       const input = document.getElementById("username-input");
+      const passInput = document.getElementById("gm-password-input");
       const err = document.getElementById("login-error");
       const name = input.value.trim();
 
       if (name.length < 2) {
+        err.textContent = "Lütfen en az 2 karakterlik bir nick yaz.";
         err.style.display = "block";
         input.focus();
         return;
       }
 
+      if (name.toLowerCase() === "admin") {
+        const passBox = document.getElementById("gm-pass-box");
+        if (!passBox.classList.contains("active")) {
+          passBox.classList.add("active");
+          err.style.display = "none";
+          passInput.focus();
+          return;
+        }
+        if (passInput.value !== GM_SECRET) {
+          err.textContent = "Hatalı admin şifresi!";
+          err.style.display = "block";
+          passInput.focus();
+          return;
+        }
+        isGmMode = true;
+        currentUser = "admin";
+        stageCompletions = {};
+        unlockedStageMax = STAGES.length - 1;
+      } else {
+        isGmMode = false;
+        currentUser = name;
+        loadUserProfile(currentUser);
+      }
+
       err.style.display = "none";
-      currentUser = name;
-      loadUserProfile(currentUser);
+      passInput.value = "";
+      document.getElementById("gm-pass-box").classList.remove("active");
       document.getElementById("login-modal").classList.remove("open");
       document.getElementById("nick-step-box").classList.remove("active");
 
@@ -4016,6 +4201,46 @@
 
     document.getElementById("switch-user-btn").addEventListener("click", () => {
       openLaunchScreen(true);
+    });
+
+    // GM Hızlı Test Aksiyonları
+    [0, 1, 2, 3, 4, 5].forEach(idx => {
+      const btnId = ["gm-jump-k1", "gm-jump-k2", "gm-jump-k3", "gm-jump-k4", "gm-jump-k5", "gm-jump-inf"][idx];
+      document.getElementById(btnId).addEventListener("click", () => {
+        if (!isGmMode || !currentUser) return;
+        initGame(idx, { resetClock: true, clearRecommendation: true });
+        document.getElementById("gm-status-note").textContent = `${STAGES[idx].shortName} YÜKLENDİ`;
+      });
+    });
+
+    document.getElementById("gm-center-core").addEventListener("click", () => {
+      if (!isGmMode || !state) return;
+      state.resources.ISI = 50;
+      state.resources.YUK = 50;
+      state.faults = [];
+      state.lastDelta = { ISI: 0, YUK: 0 };
+      pushLog(state.turn, `👑 GM: Çekirdek ISI ve YÜK değerleri 50'ye eşitlendi, arızalar temizlendi.`);
+      document.getElementById("gm-status-note").textContent = "ISI/YÜK = 50";
+      render();
+    });
+
+    document.getElementById("gm-cool-switches").addEventListener("click", () => {
+      if (!isGmMode || !state) return;
+      ["A", "B"].forEach(k => {
+        state.switches[k].heat = 0;
+        state.switches[k].lockedTurns = 0;
+        state.switches[k].inverted = false;
+      });
+      pushLog(state.turn, `👑 GM: Şalter A ve B soğutuldu, kilit ve kutup terslenmeleri kaldırıldı.`);
+      document.getElementById("gm-status-note").textContent = "ŞALTERLER SOĞUK";
+      render();
+    });
+
+    document.getElementById("gm-trigger-sabotage").addEventListener("click", () => {
+      if (!isGmMode || !currentUser) return;
+      if (!gameStarted) activateGameOnFirstSwitch();
+      document.getElementById("gm-status-note").textContent = "SABOTAJ TETİKLENDİ";
+      startSabotageMiniGame();
     });
 
     document.getElementById("siren-beacon").addEventListener("click", e => {
@@ -4042,7 +4267,8 @@
       const btn = e.target.closest(".stage-tab");
       if (!btn || !currentUser) return;
       const targetStage = Number(btn.dataset.stage);
-      if (targetStage > unlockedStageMax) {
+      const maxAccess = isGmMode ? STAGES.length - 1 : unlockedStageMax;
+      if (targetStage > maxAccess) {
         pushLog(state.turn, `ERİŞİM REDDEDİLDİ: Önce ${STAGES[targetStage - 1].shortName} tamamlanmalı.`);
         render();
         return;
@@ -4064,7 +4290,8 @@
     document.getElementById("end-retry").addEventListener("click", () => initGame(currentStageIdx, { resetClock: true, clearRecommendation: true }));
     document.getElementById("end-next").addEventListener("click", () => {
       const nextIdx = Math.min(STAGES.length - 1, currentStageIdx + 1);
-      if (nextIdx <= unlockedStageMax) {
+      const maxAccess = isGmMode ? STAGES.length - 1 : unlockedStageMax;
+      if (nextIdx <= maxAccess) {
         initGame(nextIdx, { resetClock: true, clearRecommendation: true });
       }
     });
