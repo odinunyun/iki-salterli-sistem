@@ -1165,10 +1165,11 @@
       letter-spacing: 0.08em;
     }
 
+    /* ==================== GELİŞTİRİLMİŞ FİZİKSEL ŞALTER KARTLARI ==================== */
     .switches-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      gap: 14px;
     }
 
     @media (max-width: 540px) {
@@ -1179,42 +1180,80 @@
 
     .sw-card {
       position: relative;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 15px;
+      background:
+        radial-gradient(circle at 88% 24%, rgba(255, 255, 255, 0.03), transparent 48%),
+        linear-gradient(180deg, #101824 0%, #0b1018 100%);
+      border: 1.5px solid #233348;
+      border-bottom: 4px solid #162130;
+      border-radius: 14px;
+      padding: 14px 15px 15px 15px;
       text-align: left;
       color: var(--text);
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      transition: transform 0.08s, border-color 0.2s, box-shadow 0.2s;
+      gap: 9px;
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s, box-shadow 0.2s;
       overflow: hidden;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    /* Üst endüstriyel şerit */
+    .sw-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(34, 211, 238, 0.55),
+        rgba(34, 211, 238, 0.55) 7px,
+        #080c12 7px,
+        #080c12 14px
+      );
+      opacity: 0.7;
+    }
+
+    .sw-card.b::before {
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(245, 158, 11, 0.65),
+        rgba(245, 158, 11, 0.65) 7px,
+        #080c12 7px,
+        #080c12 14px
+      );
     }
 
     .sw-card.a:hover:not(:disabled) {
       border-color: var(--cyan);
-      box-shadow: 0 0 22px rgba(34, 211, 238, 0.16);
+      border-bottom-color: #0891b2;
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.65), 0 0 24px rgba(34, 211, 238, 0.22);
     }
 
     .sw-card.b:hover:not(:disabled) {
       border-color: var(--amber);
-      box-shadow: 0 0 22px rgba(245, 158, 11, 0.16);
+      border-bottom-color: #b45309;
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.65), 0 0 24px rgba(245, 158, 11, 0.22);
     }
 
-    .sw-card:active:not(:disabled) {
-      transform: translateY(2px);
+    .sw-card:active:not(:disabled),
+    .sw-card.lever-pulled {
+      transform: translateY(3px) scale(0.99);
+      border-bottom-width: 2px;
     }
 
     .sw-card.inverted {
       border-color: var(--purple);
-      box-shadow: inset 0 0 20px rgba(168, 85, 247, 0.15);
+      box-shadow: inset 0 0 20px rgba(168, 85, 247, 0.16);
     }
 
     .sw-card.overheated {
       border-color: var(--red);
-      box-shadow: inset 0 0 22px rgba(239, 68, 68, 0.22);
+      box-shadow: inset 0 0 22px rgba(239, 68, 68, 0.24);
       animation: heatJitter 0.22s infinite alternate;
     }
 
@@ -1225,7 +1264,7 @@
 
     .sw-card.recommended-green {
       border-color: #10b981 !important;
-      background: radial-gradient(circle at top right, rgba(16, 185, 129, 0.2), var(--panel) 72%);
+      background: radial-gradient(circle at top right, rgba(16, 185, 129, 0.22), #0d131c 72%);
       box-shadow:
         0 0 28px rgba(16, 185, 129, 0.55),
         inset 0 0 22px rgba(16, 185, 129, 0.35);
@@ -1272,10 +1311,10 @@
       inset: 0;
       background: repeating-linear-gradient(
         -45deg,
-        rgba(9, 14, 21, 0.9),
-        rgba(9, 14, 21, 0.9) 10px,
-        rgba(239, 68, 68, 0.16) 10px,
-        rgba(239, 68, 68, 0.16) 20px
+        rgba(9, 14, 21, 0.92),
+        rgba(9, 14, 21, 0.92) 10px,
+        rgba(239, 68, 68, 0.18) 10px,
+        rgba(239, 68, 68, 0.18) 20px
       );
       display: flex;
       align-items: center;
@@ -1284,7 +1323,7 @@
       font-weight: 800;
       font-size: 0.9rem;
       color: #fca5a5;
-      z-index: 5;
+      z-index: 6;
     }
 
     .sw-head {
@@ -1292,13 +1331,37 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      padding-top: 3px;
     }
 
     .sw-head-left {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       flex-wrap: wrap;
+    }
+
+    .sw-led-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+
+    .sw-card.a .sw-led-dot {
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+    }
+
+    .sw-card.b .sw-led-dot {
+      background: var(--amber);
+      box-shadow: 0 0 10px var(--amber);
+    }
+
+    .sw-card.overheated .sw-led-dot {
+      background: var(--red);
+      box-shadow: 0 0 12px var(--red);
     }
 
     .sw-wear-tag {
@@ -1321,9 +1384,10 @@
     .sw-pill {
       font-family: monospace;
       font-size: 0.72rem;
-      font-weight: 800;
+      font-weight: 900;
       padding: 3px 8px;
       border-radius: 5px;
+      letter-spacing: 0.04em;
     }
 
     .sw-card.a .sw-pill {
@@ -1344,10 +1408,106 @@
       color: var(--muted);
     }
 
+    /* Fiziksel Şalter Kolu Alanı */
+    .sw-mech-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #06090f;
+      border: 1px solid #192536;
+      border-radius: 9px;
+      padding: 8px 11px;
+    }
+
+    .sw-title-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
     .sw-subtitle {
-      font-weight: 700;
-      font-size: 0.88rem;
+      font-weight: 800;
+      font-size: 0.86rem;
       color: #f1f5f9;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sw-state-caption {
+      font-family: monospace;
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: #64748b;
+    }
+
+    .sw-card.a .sw-state-caption {
+      color: #38bdf8;
+    }
+
+    .sw-card.b .sw-state-caption {
+      color: #fbbf24;
+    }
+
+    .breaker-housing {
+      position: relative;
+      width: 44px;
+      height: 54px;
+      background: linear-gradient(180deg, #131b26 0%, #090d14 100%);
+      border: 1.5px solid #27384e;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85);
+    }
+
+    .breaker-slot {
+      width: 8px;
+      height: 36px;
+      border-radius: 999px;
+      background: #04060a;
+      border: 1px solid #1b2738;
+      position: relative;
+    }
+
+    .breaker-arm {
+      position: absolute;
+      width: 14px;
+      height: 24px;
+      border-radius: 4px;
+      left: 50%;
+      top: 4px;
+      transform: translateX(-50%) rotate(-14deg);
+      transform-origin: 50% 85%;
+      background: linear-gradient(180deg, #94a3b8, #475569);
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.75);
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s;
+    }
+
+    .sw-card.a .breaker-arm {
+      background: linear-gradient(180deg, #67e8f9, #0284c7);
+      border-color: #a5f3fc;
+    }
+
+    .sw-card.b .breaker-arm {
+      background: linear-gradient(180deg, #fde68a, #d97706);
+      border-color: #fef08a;
+    }
+
+    .sw-card:hover:not(:disabled) .breaker-arm {
+      transform: translateX(-50%) rotate(-4deg);
+    }
+
+    .sw-card.lever-pulled .breaker-arm {
+      transform: translateX(-50%) rotate(22deg);
+      background: linear-gradient(180deg, #6ee7b7, #059669);
+      border-color: #a7f3d0;
     }
 
     .sw-row {
@@ -2195,6 +2355,11 @@
         font-size: 0.76rem;
       }
 
+      .breaker-housing {
+        width: 36px;
+        height: 44px;
+      }
+
       .sw-row {
         padding: 5px 7px;
         font-size: 0.7rem;
@@ -2421,13 +2586,25 @@
             <div class="lock-cover" id="lock-a" style="display:none;">SOĞUMA: 1 TUR</div>
             <div class="sw-head">
               <div class="sw-head-left">
+                <span class="sw-led-dot"></span>
                 <span class="sw-pill">ŞALTER A</span>
                 <span class="sw-shortcut">[A / ←]</span>
                 <span class="sw-rec-badge" id="rec-badge-a">✓ ÖNERİLEN</span>
               </div>
               <span class="sw-wear-tag" id="wear-tag-a">ISI: 0%</span>
             </div>
-            <div class="sw-subtitle" id="sub-a">Termal Baypas Hattı</div>
+
+            <div class="sw-mech-strip">
+              <div class="sw-title-stack">
+                <span class="sw-subtitle" id="sub-a">Termal Baypas Hattı</span>
+                <span class="sw-state-caption" id="cap-a">DEVRE ANAHTARI · BAS VEYA [A]</span>
+              </div>
+              <div class="breaker-housing" aria-hidden="true">
+                <div class="breaker-slot"></div>
+                <div class="breaker-arm"></div>
+              </div>
+            </div>
+
             <div class="sw-wear-bar"><div class="sw-wear-fill" id="wear-bar-a"></div></div>
             <div id="eff-a"></div>
           </button>
@@ -2436,13 +2613,25 @@
             <div class="lock-cover" id="lock-b" style="display:none;">SOĞUMA: 1 TUR</div>
             <div class="sw-head">
               <div class="sw-head-left">
+                <span class="sw-led-dot"></span>
                 <span class="sw-pill">ŞALTER B</span>
                 <span class="sw-shortcut">[B / →]</span>
                 <span class="sw-rec-badge" id="rec-badge-b">✓ ÖNERİLEN</span>
               </div>
               <span class="sw-wear-tag" id="wear-tag-b">ISI: 0%</span>
             </div>
-            <div class="sw-subtitle" id="sub-b">Akım Sönümleyici</div>
+
+            <div class="sw-mech-strip">
+              <div class="sw-title-stack">
+                <span class="sw-subtitle" id="sub-b">Akım Sönümleyici</span>
+                <span class="sw-state-caption" id="cap-b">DEVRE ANAHTARI · BAS VEYA [B]</span>
+              </div>
+              <div class="breaker-housing" aria-hidden="true">
+                <div class="breaker-slot"></div>
+                <div class="breaker-arm"></div>
+              </div>
+            </div>
+
             <div class="sw-wear-bar"><div class="sw-wear-fill" id="wear-bar-b"></div></div>
             <div id="eff-b"></div>
           </button>
@@ -3115,6 +3304,15 @@
     let sabotagePuzzle = null;
     let recommendedSwitch = null;
     let activeEventBanner = null;
+
+    function triggerLeverPullAnim(choice) {
+      const btn = document.getElementById(choice === "A" ? "btn-a" : "btn-b");
+      if (!btn) return;
+      btn.classList.remove("lever-pulled");
+      void btn.offsetWidth;
+      btn.classList.add("lever-pulled");
+      setTimeout(() => btn.classList.remove("lever-pulled"), 260);
+    }
 
     function calculateInstability(stage, resources, queue, faults) {
       let score = 0;
@@ -3934,6 +4132,7 @@
         recommendedSwitch = null;
       }
 
+      triggerLeverPullAnim(choice);
       sfx.playSwitch(choice === "A");
       triggerScreenFrameGlow(choice);
 
@@ -4426,6 +4625,7 @@
         const btn = document.getElementById(`btn-${lower}`);
         const lock = document.getElementById(`lock-${lower}`);
         const sub = document.getElementById(`sub-${lower}`);
+        const cap = document.getElementById(`cap-${lower}`);
         const eff = document.getElementById(`eff-${lower}`);
         const wearTag = document.getElementById(`wear-tag-${lower}`);
         const wearBar = document.getElementById(`wear-bar-${lower}`);
@@ -4448,6 +4648,16 @@
 
         const jitterNote = instPct >= 75 ? " · ±2 KARARSIZ" : "";
         sub.textContent = sw.inverted ? `${sw.subtitle} [KUTUP TERS!]` : `${sw.subtitle}${jitterNote}`;
+
+        if (cap) {
+          if (sw.lockedTurns > 0) {
+            cap.textContent = "DEVRE KİLİTLİ · SOĞUYOR";
+          } else if (sw.inverted) {
+            cap.textContent = "TERS KUTUP · DİKKAT";
+          } else {
+            cap.textContent = id === "A" ? "ŞALTER KOLU · [A / ←]" : "ŞALTER KOLU · [B / →]";
+          }
+        }
 
         const sign = sw.inverted ? -1 : 1;
         const iVal = sw.instant.delta * sign;
