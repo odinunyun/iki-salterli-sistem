@@ -43,7 +43,6 @@
       overflow-x: hidden;
     }
 
-    /* Ekran Geneline Yayılan Yanıp Sönen Kırmızı Siren Işığı */
     .siren-ambient-flash {
       position: fixed;
       inset: 0;
@@ -70,7 +69,6 @@
       }
     }
 
-    /* Ekran Çerçevesi Güçlü & Uzun Parlama Katmanı (Şalter A / B) */
     .screen-frame-glow {
       position: fixed;
       inset: 0;
@@ -134,7 +132,6 @@
       }
     }
 
-    /* Sol Üst Sabit Telemetri & Alarm Sütunu */
     .top-left-hud {
       position: fixed;
       top: 16px;
@@ -147,7 +144,6 @@
       max-width: 225px;
     }
 
-    /* Sol Üst Büyük Kırmızı Döner Radyoaktif Siren Alarmı */
     .siren-beacon-btn {
       width: 72px;
       height: 72px;
@@ -262,7 +258,6 @@
       }
     }
 
-    /* Operatör Kartı & Kademe Süreleri */
     .operator-hud-card {
       background: rgba(13, 19, 28, 0.94);
       border: 1px solid var(--border-light);
@@ -489,7 +484,6 @@
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
     }
 
-    /* Sabotaj Başarılı Olunca Şalter Önerisi Yeşil Vurgusu */
     .sabotage-banner {
       display: none;
       align-items: center;
@@ -514,7 +508,6 @@
       font-size: 0.86rem;
     }
 
-    /* Üst Başlık Kartı */
     .header-card {
       padding: 14px 18px;
       display: flex;
@@ -665,7 +658,6 @@
       color: #fff;
     }
 
-    /* Kademe Barı */
     .stage-strip {
       padding: 8px 14px;
       display: flex;
@@ -734,7 +726,6 @@
       color: #67e8f9;
     }
 
-    /* Ana 2 Sütunlu Izgara */
     .main-grid {
       display: grid;
       grid-template-columns: 1.55fr 0.95fr;
@@ -796,7 +787,6 @@
       font-weight: 700;
     }
 
-    /* Telemetri Kutuları */
     .telemetry-box {
       background: var(--panel-inner);
       border: 1px solid var(--border);
@@ -893,7 +883,6 @@
       transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s;
     }
 
-    /* Gecikmeli Etki Kuyruğu */
     .queue-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -972,7 +961,6 @@
       letter-spacing: 0.08em;
     }
 
-    /* Şalter Butonları & Aşınma / Soğuma Göstergesi */
     .switches-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1023,9 +1011,14 @@
     .sw-card.overheated {
       border-color: var(--red);
       box-shadow: inset 0 0 22px rgba(239, 68, 68, 0.22);
+      animation: heatJitter 0.22s infinite alternate;
     }
 
-    /* Sabotaj Başarılı Olunca Şalter Önerisi Yeşil Vurgusu */
+    @keyframes heatJitter {
+      0% { transform: translateX(-1px); }
+      100% { transform: translateX(1px); }
+    }
+
     .sw-card.recommended-green {
       border-color: #10b981 !important;
       background: radial-gradient(circle at top right, rgba(16, 185, 129, 0.2), var(--panel) 72%);
@@ -1187,7 +1180,6 @@
     .val-pos { color: #fbbf24; font-weight: 800; }
     .val-neg { color: #38bdf8; font-weight: 800; }
 
-    /* Sağ Sütun: Arıza Zinciri & Sistem Kayıtları */
     .fault-card {
       flex: 1;
       display: flex;
@@ -1285,7 +1277,6 @@
       border-bottom: none;
     }
 
-    /* Yerel Liderlik Tablosu Kartı */
     .leaderboard-card {
       padding: 16px;
     }
@@ -1360,7 +1351,6 @@
       color: var(--muted);
     }
 
-    /* En Alt Credit Footer */
     .site-footer {
       padding: 10px 16px;
       display: flex;
@@ -1424,7 +1414,6 @@
       font-weight: 800;
     }
 
-    /* Modallar (Giriş Ekranı, Nasıl Oynanır, Oyun Sonu Özet Raporu, Sabotaj Mini-Game) */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -1468,7 +1457,6 @@
       margin: 10px 0 18px 0;
     }
 
-    /* Ana Giriş Ekranı Menüsü */
     .launch-screen-box {
       max-width: 470px;
       text-align: center;
@@ -1557,7 +1545,6 @@
       display: block;
     }
 
-    /* Pop-Out Sabotaj Açıklama Kutusu */
     .sabotage-popout-brief {
       display: none;
       background: linear-gradient(145deg, rgba(15, 29, 46, 0.98), rgba(9, 16, 27, 0.98));
@@ -1625,7 +1612,6 @@
       filter: blur(1px);
     }
 
-    /* Sabotaj Hack Mini-Game Stilleri */
     .sabotage-box {
       border-color: rgba(239, 68, 68, 0.75);
       box-shadow: 0 0 45px rgba(239, 68, 68, 0.35);
@@ -1859,7 +1845,6 @@
       background: #67e8f9;
     }
 
-    /* Mobil Responsive Düzenlemeler (iPhone 13 / Dar Ekranlar) */
     @media (max-width: 540px) {
       body {
         padding: 10px;
@@ -2018,7 +2003,6 @@
   <div class="siren-ambient-flash" id="siren-ambient"></div>
   <div class="screen-frame-glow" id="screen-glow"></div>
 
-  <!-- Sol Üst Döner Kırmızı Radyoaktif Siren Alarmı + Operatör Kronometre Paneli -->
   <div class="top-left-hud">
     <button class="siren-beacon-btn" id="siren-beacon" title="Radyoaktif Siren & Gerilim Müziğini Aç/Kapat">
       <div class="beacon-rotor"></div>
@@ -2055,7 +2039,6 @@
   </div>
 
   <div class="app-shell" id="app-shell">
-    <!-- Sabotaj Başarılı Olunca Şalter Önerisi Yeşil Vurgusu -->
     <div class="sabotage-banner" id="sabotage-banner">
       <div>
         <span>✓ SABOTAJ ÇÖZÜLDÜ — GÜVENLİ ŞALTER ÖNERİSİ:</span>
@@ -2064,7 +2047,6 @@
       <span style="font-size: 0.72rem; color: #6ee7b7;">YEŞİL VURGULU ŞALTERİ KULLAN</span>
     </div>
 
-    <!-- Üst Başlık Kartı -->
     <div class="card header-card">
       <div class="brand-area">
         <div class="main-led" id="main-led"></div>
@@ -2094,23 +2076,20 @@
       </div>
     </div>
 
-    <!-- Kademe Seçim Şeridi -->
     <div class="card stage-strip">
       <div class="stage-tabs" id="stage-tabs">
         <button class="stage-tab active" data-stage="0">Kademe 1</button>
         <button class="stage-tab locked" data-stage="1">🔒 Kademe 2</button>
         <button class="stage-tab locked" data-stage="2">🔒 Kademe 3</button>
         <button class="stage-tab locked" data-stage="3">🔒 Kademe 4</button>
-        <button class="stage-tab locked" data-stage="4">🔒 Sonsuz Mod</button>
+        <button class="stage-tab locked" data-stage="4">🔒 Kademe 5</button>
+        <button class="stage-tab locked" data-stage="5">🔒 Sonsuz Mod</button>
       </div>
       <button class="reset-link" id="reset-btn">SİSTEMİ SIFIRLA</button>
     </div>
 
-    <!-- Ana 2 Sütunlu Kontrol Alanı -->
     <div class="main-grid">
-      <!-- Sol Sütun -->
       <div class="left-col">
-        <!-- Çekirdek Telemetrisi -->
         <div class="card section-card">
           <div class="section-head">
             <div class="section-head-left">
@@ -2155,7 +2134,6 @@
           </div>
         </div>
 
-        <!-- Gecikmeli Etki Kuyruğu -->
         <div class="card section-card">
           <div class="section-head">
             <div class="section-head-left">
@@ -2182,7 +2160,6 @@
           </div>
         </div>
 
-        <!-- Şalterler -->
         <div class="switches-row">
           <button class="sw-card a" id="btn-a">
             <div class="lock-cover" id="lock-a" style="display:none;">SOĞUMA: 1 TUR</div>
@@ -2216,9 +2193,7 @@
         </div>
       </div>
 
-      <!-- Sağ Sütun -->
       <div class="right-col">
-        <!-- Arıza Zinciri -->
         <div class="card section-card fault-card">
           <div>
             <div class="section-head">
@@ -2235,11 +2210,10 @@
           </div>
 
           <div class="tip-box">
-            <strong>İpucu:</strong> Herhangi bir şaltere bastığında oyun başlar, sayaç ve alarm çalışır. 2. kademeden itibaren her 6 turda bir sabotaj gelir.
+            <strong>İpucu:</strong> İlk şaltere bastığında oyun, sayaç ve alarm çalışır. Kademe 5'te bant daralır; 0 veya 100 sınırından son anda kurtarmak ekstra heyecan katar!
           </div>
         </div>
 
-        <!-- Sistem Kayıtları -->
         <div class="card section-card logs-card">
           <div class="section-head">
             <div class="section-head-left">
@@ -2253,7 +2227,6 @@
       </div>
     </div>
 
-    <!-- Yerel Liderlik Tablosu -->
     <div class="card leaderboard-card">
       <div class="section-head" style="margin-bottom: 10px;">
         <div class="section-head-left">
@@ -2265,7 +2238,8 @@
           <button class="lb-filter-btn" data-filter="1">K2</button>
           <button class="lb-filter-btn" data-filter="2">K3</button>
           <button class="lb-filter-btn" data-filter="3">K4</button>
-          <button class="lb-filter-btn" data-filter="4">∞</button>
+          <button class="lb-filter-btn" data-filter="4">K5</button>
+          <button class="lb-filter-btn" data-filter="5">∞</button>
         </div>
       </div>
 
@@ -2288,7 +2262,6 @@
       </div>
     </div>
 
-    <!-- En Alt Credit Alanı -->
     <footer class="card site-footer">
       <a
         class="credit-link"
@@ -2323,7 +2296,6 @@
         <div class="sabotage-progress-fill" id="sabotage-progress-bar"></div>
       </div>
 
-      <!-- Pop-Out Sabotaj Açıklama Kutusu (TAMAM ile kapanır, sonra sayaç başlar) -->
       <div class="sabotage-popout-brief" id="sabotage-popout-brief">
         <strong>📡 SABOTAJ PROTOKOLÜ BİLGİLENDİRMESİ:</strong><br>
         Hedef 4 kodu tablodaki <strong>karışık/dağınık</strong> konumlarından sırayla seçerek hacki kır.
@@ -2351,7 +2323,7 @@
     </div>
   </div>
 
-  <!-- Ana Giriş Ekranı Modalı (Yeni Oyun / Oyun Nasıl Oynanır / Credit by Mustizsy) -->
+  <!-- Ana Giriş Ekranı Modalı -->
   <div class="modal-overlay open" id="login-modal">
     <div class="modal-box launch-screen-box">
       <div class="launch-badge">☢ REAKTÖR KONTROL MERKEZİ</div>
@@ -2392,7 +2364,6 @@
         </div>
       </div>
 
-      <!-- Yeni Oyun'a basıldığında açılan kullanıcı adı (nick) giriş adımı -->
       <div class="nick-step-box" id="nick-step-box">
         <form id="login-form">
           <label for="username-input" style="display:block; font-family:monospace; font-size:0.74rem; color:var(--cyan); font-weight:800;">
@@ -2422,7 +2393,7 @@
       <ul>
         <li><strong>Şalter Kullanımı:</strong> <strong>ŞALTER A</strong> ve <strong>ŞALTER B</strong> bir değeri anında etkilerken diğer değeri <code>T+1</code> veya <code>T+2</code> tur sonra gecikmeli olarak değiştirir.</li>
         <li><strong>Başlangıç Kuralı:</strong> Oyuna girdiğinde sistem beklemede durur; ne alarm çalar ne de sayaç ilerler. Herhangi bir şaltere ilk bastığında oyun başlar, sayaç ve alarm çalışır.</li>
-        <li><strong>Isınma &amp; Arıza Zinciri:</strong> Aynı şalteri üst üste zorlamak ısıtıp soğumaya sokabilir. Değerler güvenli bandın dışına çıkarsa kademeli arızalar oluşur.</li>
+        <li><strong>Kriz &amp; Kurtarış Detayları:</strong> Kademe 5'te bant daralır, şalter ısısı yükseldiğinde kart titrer ve kritik sınıra ramak kala denge kurduğunda <em>Son Anda Kurtarış</em> kaydı düşer.</li>
         <li><strong>Sabotaj Bulmacası (Kademe 2+):</strong> Her 6 turda bir açılan bulmacada verilen 4 kodu sırayla seçerek hacki kırabilirsin.</li>
       </ul>
       <div class="modal-actions">
@@ -2623,6 +2594,23 @@
         osc.stop(now + 0.07);
       }
 
+      playClutchSave() {
+        if (!this.enabled) return;
+        this.ensureCtx();
+        const now = this.ctx.currentTime;
+        [523.25, 783.99].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + i * 0.07);
+          gain.gain.setValueAtTime(0.14, now + i * 0.07);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.14);
+          osc.connect(gain).connect(this.ctx.destination);
+          osc.start(now + i * 0.07);
+          osc.stop(now + i * 0.07 + 0.15);
+        });
+      }
+
       playHackTone(ok) {
         if (!this.enabled) return;
         this.ensureCtx();
@@ -2743,6 +2731,18 @@
         requiredStreak: 5
       },
       {
+        shortName: "Kademe 5",
+        label: "Kademe 5: Termal Fırtına (Dar Bant · Hızlı Isınma · Min. 6 Seri)",
+        maxTurns: 32,
+        isiSafe: [38, 62],
+        yukSafe: [36, 64],
+        delaySteps: 2,
+        t2Mode: "hidden",
+        strictFaults: true,
+        scale: 1.78,
+        requiredStreak: 6
+      },
+      {
         shortName: "Sonsuz Mod",
         label: "Sonsuz Mod: Rekor Protokolü (Sabotaj Her 6 Turda)",
         maxTurns: Infinity,
@@ -2757,7 +2757,7 @@
     ];
 
     const RANK_WEIGHT = { B: 1, A: 2, S: 3 };
-    const STORAGE_PREFIX = "iki_salter_profile_v3_";
+    const STORAGE_PREFIX = "iki_salter_profile_v4_";
 
     let currentStageIdx = 0;
     let state = null;
@@ -2773,7 +2773,6 @@
     let timerInterval = null;
     let stageCompletions = {};
 
-    // Sabotaj mini-game durumu
     let sabotageActive = false;
     let sabotageBriefAwaitingConfirm = false;
     let sabotageInitialDurationMs = 14500;
@@ -3038,7 +3037,7 @@
         } else if (isCompleted) {
           btn.textContent = `✓ ${STAGES[idx].shortName} [${stageCompletions[idx].rank || "B"}]`;
         } else {
-          btn.textContent = idx === 4 ? "∞ Sonsuz Mod" : STAGES[idx].shortName;
+          btn.textContent = idx === STAGES.length - 1 ? "∞ Sonsuz Mod" : STAGES[idx].shortName;
         }
       });
     }
@@ -3439,7 +3438,7 @@
       sfx.playSwitch(choice === "A");
       triggerScreenFrameGlow(choice);
 
-      const heatGain = currentStageIdx === 0 ? 25 : (currentStageIdx >= 3 ? 42 : 35);
+      const heatGain = currentStageIdx === 0 ? 25 : (currentStageIdx >= 4 ? 46 : (currentStageIdx >= 3 ? 42 : 35));
       sw.heat = Math.min(100, sw.heat + heatGain);
       otherSw.heat = Math.max(0, otherSw.heat - 30);
 
@@ -3451,6 +3450,8 @@
 
       const prevISI = state.resources.ISI;
       const prevYUK = state.resources.YUK;
+      const wasInDangerBefore =
+        prevISI <= 15 || prevISI >= 85 || prevYUK <= 15 || prevYUK >= 85;
       const executedTurn = state.turn;
 
       const sign = sw.inverted ? -1 : 1;
@@ -3485,6 +3486,14 @@
 
       if (state.faults.some(f => f.type === "THERMAL_LEAK")) {
         state.resources.ISI += currentStageIdx >= 2 ? 6 : 4;
+      }
+
+      // Kademe 4 ve 5'te her 4 turda bir termal/kapasite dalgalanması
+      if (currentStageIdx >= 3 && executedTurn % 4 === 0) {
+        const surgeTarget = executedTurn % 8 === 0 ? "ISI" : "YUK";
+        const surgeAmt = currentStageIdx >= 4 ? 5 : 4;
+        state.resources[surgeTarget] += state.resources[surgeTarget] >= 50 ? surgeAmt : -surgeAmt;
+        pushLog(executedTurn, `⚡ Termal/Yük Dalgalanması (${surgeTarget} ${formatDelta(state.resources[surgeTarget] >= 50 ? surgeAmt : -surgeAmt)}).`);
       }
 
       state.resources.ISI = Math.round(state.resources.ISI);
@@ -3534,6 +3543,11 @@
       const inSafeYUK = state.resources.YUK >= stage.yukSafe[0] && state.resources.YUK <= stage.yukSafe[1];
 
       pushLog(executedTurn, `Şalter ${choice} tetiklendi (${sw.instant.resource} ${formatDelta(instDelta)}).`);
+
+      if (wasInDangerBefore && inSafeISI && inSafeYUK) {
+        sfx.playClutchSave();
+        pushLog(executedTurn, `🛡 SON ANDA KURTARILDI! Kritik sınırdan güvenli banda çekildi.`);
+      }
 
       if (inSafeISI && inSafeYUK) {
         state.safeStreak += 1;
