@@ -1,0 +1,3628 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>İKİ ŞALTERLİ SİSTEM // Çekirdek Kontrol Paneli</title>
+  <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='12' fill='%23080d14' stroke='%2306b6d4' stroke-width='4'/%3E%3Crect x='15' y='16' width='12' height='32' rx='4' fill='%23131c2b' stroke='%2306b6d4' stroke-width='2'/%3E%3Crect x='17' y='18' width='8' height='12' rx='2' fill='%2306b6d4'/%3E%3Crect x='37' y='16' width='12' height='32' rx='4' fill='%23131c2b' stroke='%23f59e0b' stroke-width='2'/%3E%3Crect x='39' y='34' width='8' height='12' rx='2' fill='%23f59e0b'/%3E%3Ccircle cx='32' cy='10' r='3.5' fill='%2322c55e'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #070b10;
+      --panel: #0d131c;
+      --panel-inner: #090e15;
+      --border: #1c2838;
+      --border-light: #26364c;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --cyan: #22d3ee;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a855f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(rgba(30, 41, 59, 0.14) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(30, 41, 59, 0.14) 1px, transparent 1px);
+      background-size: 36px 36px;
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 18px;
+      overflow-x: hidden;
+    }
+
+    /* Ekran Geneline Yayılan Yanıp Sönen Kırmızı Siren Işığı */
+    .siren-ambient-flash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 950;
+      opacity: 0;
+      background: radial-gradient(circle at 48px 48px, rgba(239, 68, 68, 0.34) 0%, rgba(220, 38, 38, 0.14) 38%, rgba(185, 28, 28, 0.05) 75%, transparent 100%);
+      box-shadow: inset 0 0 90px rgba(239, 68, 68, 0.32);
+      transition: opacity 0.3s ease;
+    }
+
+    .siren-ambient-flash.active {
+      animation: ambientSirenFlash var(--siren-speed, 1.15s) infinite alternate ease-in-out;
+    }
+
+    @keyframes ambientSirenFlash {
+      0% {
+        opacity: 0.18;
+        box-shadow: inset 0 0 45px rgba(239, 68, 68, 0.16);
+      }
+      100% {
+        opacity: 1;
+        box-shadow: inset 0 0 130px rgba(255, 55, 55, 0.56);
+      }
+    }
+
+    /* Ekran Çerçevesi Güçlü & Uzun Parlama Katmanı (Şalter A / B) */
+    .screen-frame-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      border: 8px solid transparent;
+      opacity: 0;
+    }
+
+    .screen-frame-glow.flash-a {
+      animation: frameFlashA 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .screen-frame-glow.flash-b {
+      animation: frameFlashB 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes frameFlashA {
+      0% {
+        opacity: 1;
+        border-color: rgba(34, 211, 238, 1);
+        box-shadow:
+          inset 0 0 100px rgba(34, 211, 238, 0.85),
+          inset 0 0 38px rgba(6, 182, 212, 0.95),
+          inset 0 0 12px rgba(255, 255, 255, 0.75);
+      }
+      35% {
+        opacity: 0.92;
+        border-color: rgba(34, 211, 238, 0.9);
+        box-shadow:
+          inset 0 0 85px rgba(34, 211, 238, 0.7),
+          inset 0 0 28px rgba(6, 182, 212, 0.85);
+      }
+      100% {
+        opacity: 0;
+        border-color: transparent;
+        box-shadow: inset 0 0 0 transparent;
+      }
+    }
+
+    @keyframes frameFlashB {
+      0% {
+        opacity: 1;
+        border-color: rgba(251, 191, 36, 1);
+        box-shadow:
+          inset 0 0 100px rgba(245, 158, 11, 0.85),
+          inset 0 0 38px rgba(251, 191, 36, 0.95),
+          inset 0 0 12px rgba(255, 255, 255, 0.75);
+      }
+      35% {
+        opacity: 0.92;
+        border-color: rgba(245, 158, 11, 0.9);
+        box-shadow:
+          inset 0 0 85px rgba(245, 158, 11, 0.7),
+          inset 0 0 28px rgba(251, 191, 36, 0.85);
+      }
+      100% {
+        opacity: 0;
+        border-color: transparent;
+        box-shadow: inset 0 0 0 transparent;
+      }
+    }
+
+    /* Sol Üst Sabit Telemetri & Alarm Sütunu */
+    .top-left-hud {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 1200;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+      max-width: 225px;
+    }
+
+    /* Sol Üst Büyük Kırmızı Döner Radyoaktif Siren Alarmı */
+    .siren-beacon-btn {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #2b0b0e, #120608 75%);
+      border: 3px solid #3f1519;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75), inset 0 0 12px rgba(0, 0, 0, 0.9);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      overflow: hidden;
+      position: relative;
+      transition: transform 0.15s, border-color 0.25s, box-shadow 0.25s;
+    }
+
+    .siren-beacon-btn:hover {
+      transform: scale(1.06);
+    }
+
+    .siren-beacon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .beacon-rotor {
+      position: absolute;
+      inset: -14px;
+      background: conic-gradient(
+        from 0deg,
+        transparent 0deg,
+        rgba(239, 68, 68, 0.08) 50deg,
+        rgba(255, 65, 65, 1) 88deg,
+        rgba(255, 240, 240, 1) 98deg,
+        rgba(255, 65, 65, 1) 108deg,
+        rgba(239, 68, 68, 0.08) 146deg,
+        transparent 180deg,
+        rgba(239, 68, 68, 0.08) 230deg,
+        rgba(255, 65, 65, 1) 268deg,
+        rgba(255, 240, 240, 1) 278deg,
+        rgba(255, 65, 65, 1) 288deg,
+        rgba(239, 68, 68, 0.08) 326deg,
+        transparent 360deg
+      );
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .beacon-core {
+      position: relative;
+      z-index: 2;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #7f1d1d, #3b0a0a 80%);
+      border: 2px solid #5c1616;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fca5a5;
+      font-family: monospace;
+      font-size: 0.56rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      line-height: 1.05;
+      transition: all 0.25s;
+    }
+
+    .beacon-icon {
+      font-size: 1.1rem;
+      line-height: 1;
+      margin-bottom: 1px;
+    }
+
+    .siren-beacon-btn.active {
+      border-color: #ff5555;
+      animation: sirenPulseGlow calc(var(--siren-speed, 1.15s) * 0.52) infinite alternate ease-in-out;
+    }
+
+    .siren-beacon-btn.active .beacon-rotor {
+      opacity: 1;
+      animation: rotorSpin calc(var(--siren-speed, 1.15s) * 0.72) linear infinite;
+    }
+
+    .siren-beacon-btn.active .beacon-core {
+      background: radial-gradient(circle at 35% 30%, #ff9999, #ef4444 60%, #991b1b 100%);
+      border-color: #ffffff;
+      color: #ffffff;
+      text-shadow: 0 0 8px #ffffff, 0 0 16px #ff0000;
+      box-shadow: 0 0 24px rgba(255, 60, 60, 1);
+    }
+
+    @keyframes rotorSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes sirenPulseGlow {
+      0% {
+        box-shadow:
+          0 0 18px rgba(239, 68, 68, 0.75),
+          0 0 42px rgba(239, 68, 68, 0.5),
+          inset 0 0 14px rgba(255, 110, 110, 0.6);
+      }
+      100% {
+        box-shadow:
+          0 0 36px rgba(255, 65, 65, 1),
+          0 0 80px rgba(239, 68, 68, 0.95),
+          inset 0 0 24px rgba(255, 240, 240, 0.95);
+      }
+    }
+
+    /* Operatör Kartı & Kademe Süreleri */
+    .operator-hud-card {
+      background: rgba(13, 19, 28, 0.94);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 10px 12px;
+      width: 215px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(6px);
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .operator-hud-card.visible {
+      display: flex;
+    }
+
+    .op-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+
+    .op-tag {
+      font-family: monospace;
+      font-size: 0.62rem;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+
+    .op-name {
+      font-family: monospace;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--cyan);
+      word-break: break-all;
+    }
+
+    .op-switch-user {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: monospace;
+      font-size: 0.62rem;
+      padding: 2px 5px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .op-switch-user:hover {
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    .op-timer-box {
+      background: var(--panel-inner);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: monospace;
+    }
+
+    .op-timer-label {
+      font-size: 0.64rem;
+      color: var(--muted);
+    }
+
+    .op-timer-val {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #34d399;
+    }
+
+    .op-err-box {
+      background: var(--panel-inner);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: monospace;
+    }
+
+    .op-err-label {
+      font-size: 0.64rem;
+      color: var(--muted);
+    }
+
+    .op-err-val {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #f87171;
+    }
+
+    .op-records-title {
+      font-family: monospace;
+      font-size: 0.63rem;
+      color: #94a3b8;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .op-records-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 185px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 0.7rem;
+    }
+
+    .op-rec-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(28, 40, 56, 0.85);
+      padding: 5px 7px;
+      border-radius: 6px;
+      color: #cbd5e1;
+    }
+
+    .op-rec-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .op-rec-top span:last-child {
+      color: var(--amber);
+      font-weight: 800;
+    }
+
+    .op-rec-sub {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.64rem;
+      color: #f87171;
+    }
+
+    .rank-badge {
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 900;
+      font-size: 0.64rem;
+    }
+
+    .rank-S { background: rgba(16, 185, 129, 0.22); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.5); }
+    .rank-A { background: rgba(34, 211, 238, 0.2); color: #22d3ee; border: 1px solid rgba(34, 211, 238, 0.5); }
+    .rank-B { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.5); }
+
+    .op-rec-empty {
+      font-size: 0.68rem;
+      color: #475569;
+      font-style: italic;
+    }
+
+    @media (max-width: 1400px) {
+      .top-left-hud {
+        position: static;
+        flex-direction: row;
+        align-items: center;
+        max-width: 960px;
+        width: 100%;
+        margin-bottom: 10px;
+      }
+      body {
+        flex-direction: column;
+      }
+      .operator-hud-card {
+        width: auto;
+        flex: 1;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .op-header {
+        border-bottom: none;
+        padding-bottom: 0;
+        gap: 10px;
+      }
+      .op-records-list {
+        flex-direction: row;
+        flex-wrap: wrap;
+        max-height: none;
+      }
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+      z-index: 10;
+    }
+
+    .app-shell.shake {
+      animation: shellShake 0.28s ease-in-out;
+    }
+
+    @keyframes shellShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      50% { transform: translateX(4px); }
+      75% { transform: translateX(-2px); }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Sabotaj Başarılı Olunca Şalter Önerisi Yeşil Vurgusu */
+    .sabotage-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.65);
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.24);
+      font-family: monospace;
+      font-size: 0.78rem;
+      color: #a7f3d0;
+    }
+
+    .sabotage-banner.visible {
+      display: flex;
+    }
+
+    .sabotage-banner strong {
+      color: #34d399;
+      font-size: 0.86rem;
+    }
+
+    /* Üst Başlık Kartı */
+    .header-card {
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-area {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .main-led {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+      flex-shrink: 0;
+    }
+
+    .main-led.lvl1 {
+      background: var(--amber);
+      box-shadow: 0 0 12px var(--amber);
+      animation: pulseSlow 1.2s infinite;
+    }
+
+    .main-led.critical {
+      background: var(--red);
+      box-shadow: 0 0 14px var(--red);
+      animation: pulseFast 0.35s infinite;
+    }
+
+    @keyframes pulseSlow {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    @keyframes pulseFast {
+      0%, 100% { opacity: 1; transform: scale(1.1); }
+      50% { opacity: 0.3; transform: scale(0.95); }
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-row h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #f8fafc;
+    }
+
+    .status-pill {
+      font-family: monospace;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #34d399;
+      letter-spacing: 0.06em;
+    }
+
+    .status-pill.lvl1 {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fbbf24;
+    }
+
+    .status-pill.critical {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.6);
+      color: #f87171;
+    }
+
+    .subtitle-text {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+      font-style: italic;
+    }
+
+    .header-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: var(--panel-inner);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 16px;
+      text-align: center;
+      min-width: 96px;
+    }
+
+    .stat-label {
+      font-family: monospace;
+      font-size: 0.65rem;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .stat-val {
+      font-family: monospace;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--cyan);
+      margin-top: 1px;
+    }
+
+    .stat-val.green {
+      color: #34d399;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .top-btn {
+      background: var(--panel-inner);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .top-btn:hover {
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    /* Kademe Barı */
+    .stage-strip {
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stage-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .stage-tab {
+      background: var(--panel-inner);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .stage-tab.active {
+      background: rgba(34, 211, 238, 0.12);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .stage-tab.completed:not(.active) {
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #34d399;
+    }
+
+    .stage-tab.locked {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .stage-tab:hover:not(.active):not(.locked) {
+      border-color: #334155;
+      color: #cbd5e1;
+    }
+
+    .reset-link {
+      background: transparent;
+      border: none;
+      color: var(--cyan);
+      font-family: monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-decoration: underline;
+      cursor: pointer;
+      letter-spacing: 0.04em;
+    }
+
+    .reset-link:hover {
+      color: #67e8f9;
+    }
+
+    /* Ana 2 Sütunlu Izgara */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 0.95fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 780px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .left-col, .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-card {
+      padding: 16px;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+      margin-bottom: 14px;
+      text-transform: uppercase;
+    }
+
+    .section-head-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+    }
+
+    .dot-cyan {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--cyan);
+    }
+
+    .dot-green {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    .green-text {
+      color: #34d399;
+      font-weight: 700;
+    }
+
+    /* Telemetri Kutuları */
+    .telemetry-box {
+      background: var(--panel-inner);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 14px;
+      margin-bottom: 12px;
+      transition: border-color 0.25s;
+    }
+
+    .telemetry-box:last-child {
+      margin-bottom: 0;
+    }
+
+    .telemetry-box.warn {
+      border-color: var(--amber);
+    }
+
+    .telemetry-box.danger {
+      border-color: var(--red);
+    }
+
+    .tel-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .tel-name-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tel-name {
+      font-weight: 800;
+      font-size: 0.85rem;
+      letter-spacing: 0.04em;
+    }
+
+    .band-tag {
+      font-family: monospace;
+      font-size: 0.68rem;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #34d399;
+      font-weight: 700;
+    }
+
+    .tel-reading {
+      font-family: monospace;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .tel-reading span.max {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .tel-delta {
+      font-size: 0.78rem;
+      margin-right: 6px;
+      font-weight: 700;
+    }
+
+    .bar-track {
+      position: relative;
+      height: 16px;
+      background: #06090e;
+      border: 1px solid #182232;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .safe-band-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(16, 185, 129, 0.16);
+      border-left: 1px dashed rgba(16, 185, 129, 0.6);
+      border-right: 1px dashed rgba(16, 185, 129, 0.6);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0284c7, #22d3ee);
+      transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s;
+    }
+
+    /* Gecikmeli Etki Kuyruğu */
+    .queue-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 540px) {
+      .queue-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .q-card {
+      background: var(--panel-inner);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px;
+      min-height: 92px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .q-card.locked-slot {
+      opacity: 0.55;
+    }
+
+    .q-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+      font-family: monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+
+    .q-header.amber { color: var(--amber); }
+    .q-header.cyan { color: var(--cyan); }
+
+    .q-closed-badge {
+      font-size: 0.62rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #141c28;
+      border: 1px solid #243144;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .q-empty {
+      font-size: 0.78rem;
+      color: #475569;
+      font-style: italic;
+      margin-top: 6px;
+    }
+
+    .q-entry {
+      display: flex;
+      justify-content: space-between;
+      font-family: monospace;
+      font-size: 0.8rem;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 4px 8px;
+      border-radius: 5px;
+    }
+
+    .q-approx {
+      color: #c084fc;
+      font-weight: 800;
+    }
+
+    .q-hidden {
+      color: #f472b6;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+    }
+
+    /* Şalter Butonları & Aşınma / Soğuma Göstergesi */
+    .switches-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 540px) {
+      .switches-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sw-card {
+      position: relative;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.08s, border-color 0.2s, box-shadow 0.2s;
+      overflow: hidden;
+    }
+
+    .sw-card.a:hover:not(:disabled) {
+      border-color: var(--cyan);
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.16);
+    }
+
+    .sw-card.b:hover:not(:disabled) {
+      border-color: var(--amber);
+      box-shadow: 0 0 22px rgba(245, 158, 11, 0.16);
+    }
+
+    .sw-card:active:not(:disabled) {
+      transform: translateY(2px);
+    }
+
+    .sw-card.inverted {
+      border-color: var(--purple);
+      box-shadow: inset 0 0 20px rgba(168, 85, 247, 0.15);
+    }
+
+    .sw-card.overheated {
+      border-color: var(--red);
+      box-shadow: inset 0 0 22px rgba(239, 68, 68, 0.22);
+    }
+
+    /* Sabotaj Başarılı Olunca Hedef Şalter Yeşil Işıldar */
+    .sw-card.recommended-green {
+      border-color: #10b981 !important;
+      background: radial-gradient(circle at top right, rgba(16, 185, 129, 0.2), var(--panel) 72%);
+      box-shadow:
+        0 0 28px rgba(16, 185, 129, 0.55),
+        inset 0 0 22px rgba(16, 185, 129, 0.35);
+      animation: greenSwitchPulse 0.95s infinite alternate ease-in-out;
+    }
+
+    @keyframes greenSwitchPulse {
+      0% {
+        box-shadow:
+          0 0 18px rgba(16, 185, 129, 0.45),
+          inset 0 0 14px rgba(16, 185, 129, 0.22);
+      }
+      100% {
+        box-shadow:
+          0 0 36px rgba(52, 211, 153, 0.85),
+          inset 0 0 26px rgba(16, 185, 129, 0.45);
+      }
+    }
+
+    .sw-rec-badge {
+      display: none;
+      font-family: monospace;
+      font-size: 0.64rem;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(16, 185, 129, 0.25);
+      border: 1px solid #34d399;
+      color: #6ee7b7;
+      letter-spacing: 0.04em;
+    }
+
+    .sw-card.recommended-green .sw-rec-badge {
+      display: inline-block;
+    }
+
+    .sw-card:disabled {
+      cursor: not-allowed;
+      opacity: 0.72;
+    }
+
+    .lock-cover {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(9, 14, 21, 0.9),
+        rgba(9, 14, 21, 0.9) 10px,
+        rgba(239, 68, 68, 0.16) 10px,
+        rgba(239, 68, 68, 0.16) 20px
+      );
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: monospace;
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: #fca5a5;
+      z-index: 5;
+    }
+
+    .sw-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sw-head-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sw-wear-tag {
+      font-family: monospace;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(148, 163, 184, 0.1);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #cbd5e1;
+    }
+
+    .sw-wear-tag.hot {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+    }
+
+    .sw-pill {
+      font-family: monospace;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 5px;
+    }
+
+    .sw-card.a .sw-pill {
+      background: rgba(34, 211, 238, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      color: var(--cyan);
+    }
+
+    .sw-card.b .sw-pill {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--amber);
+    }
+
+    .sw-shortcut {
+      font-family: monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .sw-subtitle {
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: #f1f5f9;
+    }
+
+    .sw-row {
+      background: var(--panel-inner);
+      border: 1px solid #16202e;
+      border-radius: 7px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: monospace;
+      font-size: 0.8rem;
+    }
+
+    .sw-row span:first-child {
+      color: #94a3b8;
+    }
+
+    .sw-wear-bar {
+      height: 5px;
+      background: #06090e;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid #172130;
+    }
+
+    .sw-wear-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #f59e0b, #ef4444);
+      transition: width 0.25s ease;
+    }
+
+    .val-pos { color: #fbbf24; font-weight: 800; }
+    .val-neg { color: #38bdf8; font-weight: 800; }
+
+    /* Sağ Sütun: Arıza Zinciri & Sistem Kayıtları */
+    .fault-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .count-pill {
+      font-family: monospace;
+      font-size: 0.68rem;
+      padding: 2px 8px;
+      border-radius: 5px;
+      background: var(--panel-inner);
+      border: 1px solid var(--border);
+      color: #94a3b8;
+    }
+
+    .fault-box {
+      background: var(--panel-inner);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px;
+      font-size: 0.78rem;
+      color: #94a3b8;
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .fault-item {
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 0.74rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .fault-item.lvl1 {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+
+    .fault-item.lvl2 {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.6);
+      color: #fca5a5;
+    }
+
+    .tip-box {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #16202e;
+      font-size: 0.74rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .tip-box strong {
+      color: #34d399;
+    }
+
+    .logs-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .log-feed {
+      background: var(--panel-inner);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-family: monospace;
+      font-size: 0.74rem;
+      color: #94a3b8;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 175px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .log-line {
+      line-height: 1.4;
+      border-bottom: 1px dashed rgba(30, 41, 59, 0.6);
+      padding-bottom: 4px;
+    }
+
+    .log-line:last-child {
+      border-bottom: none;
+    }
+
+    /* Yerel Liderlik Tablosu Kartı */
+    .leaderboard-card {
+      padding: 16px;
+    }
+
+    .lb-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .lb-filter-btn {
+      background: var(--panel-inner);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .lb-filter-btn.active {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: var(--amber);
+      color: #fbbf24;
+    }
+
+    .lb-table-wrap {
+      overflow-x: auto;
+      background: var(--panel-inner);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+    }
+
+    .lb-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: monospace;
+      font-size: 0.76rem;
+    }
+
+    .lb-table th,
+    .lb-table td {
+      padding: 9px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(28, 40, 56, 0.75);
+    }
+
+    .lb-table th {
+      color: var(--muted);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .lb-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .lb-table tr.me-row {
+      background: rgba(34, 211, 238, 0.08);
+    }
+
+    .lb-empty {
+      padding: 16px;
+      text-align: center;
+      font-family: monospace;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    /* Modallar (Giriş Ekranı, Nasıl Oynanır, Oyun Sonu Özet Raporu, Sabotaj Mini-Game) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 12, 0.9);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 2000;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--panel);
+      border: 1px solid var(--border-light);
+      border-radius: 14px;
+      max-width: 510px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+    }
+
+    .modal-box h2 {
+      margin: 0 0 10px 0;
+      font-size: 1.15rem;
+      letter-spacing: 0.05em;
+    }
+
+    .modal-box p, .modal-box li {
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      line-height: 1.55;
+    }
+
+    .modal-box ul {
+      padding-left: 18px;
+      margin: 10px 0 18px 0;
+    }
+
+    /* Pop-Out Sabotaj Açıklama Kutusu */
+    .sabotage-popout-brief {
+      display: none;
+      background: linear-gradient(145deg, rgba(15, 29, 46, 0.98), rgba(9, 16, 27, 0.98));
+      border: 1.5px solid rgba(34, 211, 238, 0.7);
+      border-radius: 11px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      font-size: 0.8rem;
+      color: #e0f2fe;
+      line-height: 1.52;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75), 0 0 24px rgba(34, 211, 238, 0.22);
+      transform-origin: center;
+    }
+
+    .sabotage-popout-brief.visible {
+      display: block;
+      animation: popOutAppear 0.28s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+    }
+
+    @keyframes popOutAppear {
+      0% {
+        opacity: 0;
+        transform: scale(0.78) translateY(-10px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .sabotage-popout-brief strong {
+      color: var(--cyan);
+      font-family: monospace;
+      letter-spacing: 0.03em;
+    }
+
+    .brief-footer {
+      margin-top: 12px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .btn-ok-brief {
+      background: var(--green);
+      color: #03130d;
+      border: none;
+      padding: 7px 16px;
+      border-radius: 7px;
+      font-family: monospace;
+      font-weight: 900;
+      font-size: 0.78rem;
+      cursor: pointer;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.35);
+      transition: transform 0.1s, background 0.15s;
+    }
+
+    .btn-ok-brief:hover {
+      background: #34d399;
+      transform: translateY(-1px);
+    }
+
+    .sabotage-puzzle-area.paused {
+      opacity: 0.45;
+      pointer-events: none;
+      filter: blur(1px);
+    }
+
+    /* Sabotaj Hack Mini-Game Stilleri */
+    .sabotage-box {
+      border-color: rgba(239, 68, 68, 0.75);
+      box-shadow: 0 0 45px rgba(239, 68, 68, 0.35);
+      max-width: 560px;
+    }
+
+    .sabotage-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .sabotage-timer-pill {
+      font-family: monospace;
+      font-size: 0.88rem;
+      font-weight: 900;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(239, 68, 68, 0.65);
+      color: #fca5a5;
+    }
+
+    .sabotage-progress-track {
+      height: 8px;
+      background: #06090e;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid #2b1418;
+      margin-bottom: 12px;
+    }
+
+    .sabotage-progress-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ef4444, #f59e0b);
+      transition: width 0.1s linear;
+    }
+
+    .puzzle-target-strip {
+      background: var(--panel-inner);
+      border: 1px solid var(--border-light);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-family: monospace;
+      font-size: 0.78rem;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .puzzle-code {
+      color: var(--cyan);
+      font-weight: 900;
+      font-size: 0.92rem;
+      letter-spacing: 0.06em;
+    }
+
+    .puzzle-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 9px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 480px) {
+      .puzzle-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .puzzle-node-btn {
+      background: var(--panel-inner);
+      border: 1px solid var(--border-light);
+      color: #e2e8f0;
+      padding: 12px 8px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+
+    .puzzle-node-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .puzzle-node-btn.picked {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: #34d399;
+      color: #6ee7b7;
+    }
+
+    .puzzle-node-btn.wrong-flash {
+      background: rgba(239, 68, 68, 0.28);
+      border-color: #f87171;
+      color: #fecaca;
+    }
+
+    .puzzle-status {
+      font-family: monospace;
+      font-size: 0.75rem;
+      color: #fbbf24;
+      min-height: 18px;
+    }
+
+    .summary-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .summary-rank-box {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-inner);
+      border: 1px solid var(--border-light);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 0.75rem;
+      color: #cbd5e1;
+    }
+
+    .summary-rank-box.visible {
+      display: flex;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 16px 0 18px 0;
+    }
+
+    @media (max-width: 480px) {
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .summary-stat {
+      background: var(--panel-inner);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-family: monospace;
+    }
+
+    .summary-stat-label {
+      font-size: 0.65rem;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .summary-stat-value {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .summary-stat-value.cyan { color: var(--cyan); }
+    .summary-stat-value.amber { color: var(--amber); }
+    .summary-stat-value.green { color: #34d399; }
+    .summary-stat-value.red { color: #f87171; }
+
+    .login-input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 16px 0;
+    }
+
+    .login-input {
+      background: var(--panel-inner);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 11px 14px;
+      color: #f8fafc;
+      font-family: monospace;
+      font-size: 0.95rem;
+      outline: none;
+      user-select: text;
+    }
+
+    .login-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.16);
+    }
+
+    .login-error {
+      font-family: monospace;
+      font-size: 0.75rem;
+      color: #f87171;
+      display: none;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--cyan);
+      color: #041017;
+      border: none;
+      padding: 9px 18px;
+      border-radius: 7px;
+      font-family: monospace;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      background: #67e8f9;
+    }
+  </style>
+</head>
+<body>
+  <div class="siren-ambient-flash active" id="siren-ambient"></div>
+  <div class="screen-frame-glow" id="screen-glow"></div>
+
+  <!-- Sol Üst Döner Kırmızı Radyoaktif Siren Alarmı + Operatör Kronometre Paneli -->
+  <div class="top-left-hud">
+    <button class="siren-beacon-btn active" id="siren-beacon" title="Radyoaktif Siren & Gerilim Müziğini Aç/Kapat">
+      <div class="beacon-rotor"></div>
+      <div class="beacon-core">
+        <span class="beacon-icon">☢</span>
+        <span id="siren-label">AKTİF</span>
+      </div>
+    </button>
+
+    <div class="operator-hud-card" id="operator-hud">
+      <div class="op-header">
+        <div>
+          <div class="op-tag">OPERATÖR</div>
+          <div class="op-name" id="hud-username">—</div>
+        </div>
+        <button class="op-switch-user" id="switch-user-btn" title="Kullanıcı Değiştir">DEĞİŞTİR</button>
+      </div>
+
+      <div class="op-timer-box">
+        <span class="op-timer-label">KADEME SÜRESİ</span>
+        <span class="op-timer-val" id="hud-timer">00:00</span>
+      </div>
+
+      <div class="op-err-box">
+        <span class="op-err-label">BU KADEME HATA</span>
+        <span class="op-err-val" id="hud-stage-errors">0</span>
+      </div>
+
+      <div class="op-records-title">BİTİRİLEN KADEMELER & REKORLAR</div>
+      <div class="op-records-list" id="hud-records">
+        <div class="op-rec-empty">Henüz kademe tamamlanmadı</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell" id="app-shell">
+    <!-- Sabotaj Başarılı Olunca Şalter Önerisi Bandı -->
+    <div class="sabotage-banner" id="sabotage-banner">
+      <div>
+        <span>✓ SABOTAJ ÇÖZÜLDÜ — GÜVENLİ ŞALTER ÖNERİSİ:</span>
+        <strong id="sabotage-rec-text">ŞALTER A</strong>
+      </div>
+      <span style="font-size: 0.72rem; color: #6ee7b7;">YEŞİL VURGULU ŞALTERİ KULLAN</span>
+    </div>
+
+    <!-- Üst Başlık Kartı -->
+    <div class="card header-card">
+      <div class="brand-area">
+        <div class="main-led" id="main-led"></div>
+        <div>
+          <div class="title-row">
+            <h1>İKİ ŞALTERLİ SİSTEM</h1>
+            <span class="status-pill" id="status-pill">STABİL</span>
+          </div>
+          <div class="subtitle-text" id="stage-subtitle">Kademe 1: Kalibrasyon (Kolay)</div>
+        </div>
+      </div>
+
+      <div class="header-stats">
+        <div class="stat-box">
+          <div class="stat-label">TUR</div>
+          <div class="stat-val" id="turn-val">1 / 8</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">DENGE SERİSİ</div>
+          <div class="stat-val green" id="streak-val">0</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="top-btn" id="sound-btn">🔊 SES AÇIK</button>
+        <button class="top-btn" id="help-btn">? NASIL OYNANIR</button>
+      </div>
+    </div>
+
+    <!-- Kademe Seçim Şeridi -->
+    <div class="card stage-strip">
+      <div class="stage-tabs" id="stage-tabs">
+        <button class="stage-tab active" data-stage="0">Kademe 1</button>
+        <button class="stage-tab locked" data-stage="1">🔒 Kademe 2</button>
+        <button class="stage-tab locked" data-stage="2">🔒 Kademe 3</button>
+        <button class="stage-tab locked" data-stage="3">🔒 Kademe 4</button>
+        <button class="stage-tab locked" data-stage="4">🔒 Sonsuz Mod</button>
+      </div>
+      <button class="reset-link" id="reset-btn">SİSTEMİ SIFIRLA</button>
+    </div>
+
+    <!-- Ana 2 Sütunlu Kontrol Alanı -->
+    <div class="main-grid">
+      <!-- Sol Sütun -->
+      <div class="left-col">
+        <!-- Çekirdek Telemetrisi -->
+        <div class="card section-card">
+          <div class="section-head">
+            <div class="section-head-left">
+              <span class="dot-cyan"></span>
+              <span>ÇEKİRDEK TELEMETRİSİ (0 VEYA 100 = ÇÖKÜŞ)</span>
+            </div>
+            <div>GÜVENLİ BANT: <span class="green-text">YEŞİL BÖLGE</span></div>
+          </div>
+
+          <div class="telemetry-box" id="box-isi">
+            <div class="tel-top">
+              <div class="tel-name-group">
+                <span class="tel-name">ISI (TERMAL)</span>
+                <span class="band-tag" id="band-isi">BANT: 12 - 88</span>
+              </div>
+              <div class="tel-reading">
+                <span class="tel-delta" id="delta-isi"></span>
+                <span id="val-isi">50</span> <span class="max">/100</span>
+              </div>
+            </div>
+            <div class="bar-track">
+              <div class="safe-band-zone" id="zone-isi"></div>
+              <div class="bar-fill" id="bar-isi"></div>
+            </div>
+          </div>
+
+          <div class="telemetry-box" id="box-yuk">
+            <div class="tel-top">
+              <div class="tel-name-group">
+                <span class="tel-name">YÜK (KAPASİTE)</span>
+                <span class="band-tag" id="band-yuk">BANT: 10 - 90</span>
+              </div>
+              <div class="tel-reading">
+                <span class="tel-delta" id="delta-yuk"></span>
+                <span id="val-yuk">50</span> <span class="max">/100</span>
+              </div>
+            </div>
+            <div class="bar-track">
+              <div class="safe-band-zone" id="zone-yuk"></div>
+              <div class="bar-fill" id="bar-yuk"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gecikmeli Etki Kuyruğu -->
+        <div class="card section-card">
+          <div class="section-head">
+            <div class="section-head-left">
+              <span>🕒 GECİKMELİ ETKİ KUYRUĞU</span>
+            </div>
+            <span>TUR SONUNDA SOLA KAYAR</span>
+          </div>
+
+          <div class="queue-grid">
+            <div class="q-card">
+              <div class="q-header amber">
+                <span>T+1 (BU TUR SONU TETİKLENİR)</span>
+              </div>
+              <div id="q-t1"></div>
+            </div>
+
+            <div class="q-card" id="q-t2-card">
+              <div class="q-header cyan">
+                <span>T+2 (SONRAKİ TUR T+1 OLUR)</span>
+                <span class="q-closed-badge" id="t2-badge" style="display:none;">KADEME 1<br>KAPALI</span>
+              </div>
+              <div id="q-t2"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Şalterler -->
+        <div class="switches-row">
+          <button class="sw-card a" id="btn-a">
+            <div class="lock-cover" id="lock-a" style="display:none;">SOĞUMA: 1 TUR</div>
+            <div class="sw-head">
+              <div class="sw-head-left">
+                <span class="sw-pill">ŞALTER A</span>
+                <span class="sw-shortcut">[A / ←]</span>
+                <span class="sw-rec-badge" id="rec-badge-a">✓ ÖNERİLEN</span>
+              </div>
+              <span class="sw-wear-tag" id="wear-tag-a">ISI: 0%</span>
+            </div>
+            <div class="sw-subtitle" id="sub-a">Termal Baypas Hattı</div>
+            <div class="sw-wear-bar"><div class="sw-wear-fill" id="wear-bar-a"></div></div>
+            <div id="eff-a"></div>
+          </button>
+
+          <button class="sw-card b" id="btn-b">
+            <div class="lock-cover" id="lock-b" style="display:none;">SOĞUMA: 1 TUR</div>
+            <div class="sw-head">
+              <div class="sw-head-left">
+                <span class="sw-pill">ŞALTER B</span>
+                <span class="sw-shortcut">[B / →]</span>
+                <span class="sw-rec-badge" id="rec-badge-b">✓ ÖNERİLEN</span>
+              </div>
+              <span class="sw-wear-tag" id="wear-tag-b">ISI: 0%</span>
+            </div>
+            <div class="sw-subtitle" id="sub-b">Akım Sönümleyici</div>
+            <div class="sw-wear-bar"><div class="sw-wear-fill" id="wear-bar-b"></div></div>
+            <div id="eff-b"></div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sağ Sütun -->
+      <div class="right-col">
+        <!-- Arıza Zinciri -->
+        <div class="card section-card fault-card">
+          <div>
+            <div class="section-head">
+              <div class="section-head-left">
+                <span class="dot-green" id="fault-dot"></span>
+                <span>ARIZA ZİNCİRİ</span>
+              </div>
+              <span class="count-pill" id="fault-count">0 AKTİF</span>
+            </div>
+
+            <div class="fault-box" id="fault-list">
+              Arıza yok. Değerleri güvenli bantta tutarak istikrarı koru.
+            </div>
+          </div>
+
+          <div class="tip-box">
+            <strong>İpucu:</strong> 2. kademeden itibaren her 6 turda bir sabotaj gelir. Her doğru kod +5s / +3s / +2s süre kazandırır; yanlış seçimde süre bitene kadar deneyebilirsin!
+          </div>
+        </div>
+
+        <!-- Sistem Kayıtları -->
+        <div class="card section-card logs-card">
+          <div class="section-head">
+            <div class="section-head-left">
+              <span>SİSTEM KAYITLARI</span>
+            </div>
+            <span>CANLI AKIŞ</span>
+          </div>
+
+          <div class="log-feed" id="log-feed"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Yerel Liderlik Tablosu -->
+    <div class="card leaderboard-card">
+      <div class="section-head" style="margin-bottom: 10px;">
+        <div class="section-head-left">
+          <span>🏆 YEREL LİDERLİK TABLOSU (TARAYICI PROFİLLERİ)</span>
+        </div>
+        <div class="lb-controls" id="lb-filters">
+          <button class="lb-filter-btn active" data-filter="all">TÜMÜ</button>
+          <button class="lb-filter-btn" data-filter="0">K1</button>
+          <button class="lb-filter-btn" data-filter="1">K2</button>
+          <button class="lb-filter-btn" data-filter="2">K3</button>
+          <button class="lb-filter-btn" data-filter="3">K4</button>
+          <button class="lb-filter-btn" data-filter="4">∞</button>
+        </div>
+      </div>
+
+      <div class="lb-table-wrap">
+        <table class="lb-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>OPERATÖR</th>
+              <th>KADEME</th>
+              <th>RÜTBE</th>
+              <th>SÜRE</th>
+              <th>HATA</th>
+            </tr>
+          </thead>
+          <tbody id="lb-body">
+            <tr><td colspan="6" class="lb-empty">Henüz kayıtlı operatör skoru bulunmuyor.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sabotaj Hack Mini-Game Modalı -->
+  <div class="modal-overlay" id="sabotage-modal">
+    <div class="modal-box sabotage-box">
+      <div class="sabotage-header">
+        <h2 style="color: #f87171; margin: 0;">👾 SİSTEM SABOTAJI — HACK BULMACASI</h2>
+        <span class="sabotage-timer-pill" id="sabotage-countdown">14.5s</span>
+      </div>
+      <div class="sabotage-progress-track">
+        <div class="sabotage-progress-fill" id="sabotage-progress-bar"></div>
+      </div>
+
+      <!-- Pop-Out Sabotaj Açıklama Kutusu (TAMAM ile kapanır, sonra sayaç başlar) -->
+      <div class="sabotage-popout-brief" id="sabotage-popout-brief">
+        <strong>📡 SABOTAJ PROTOKOLÜ BİLGİLENDİRMESİ:</strong><br>
+        Hedef 4 kodu tablodaki <strong>karışık/dağınık</strong> konumlarından sırayla seçerek hacki kır.
+        Doğru kodlarda <strong>+5s → +3s → +2s</strong> bonus süre kazanırsın.
+        Yanlış seçimde sabotaj hemen bitmez; sıra sıfırlanır ve <strong>süre bitene kadar</strong> denemeye devam edebilirsin!
+        Sabotajı çözersen güvenli şalter <strong>YEŞİL</strong> renkle vurgulanır.
+        <div class="brief-footer">
+          <button type="button" class="btn-ok-brief" id="confirm-sabotage-brief-btn">TAMAM · SAYAÇ BAŞLASIN →</button>
+        </div>
+      </div>
+
+      <div class="sabotage-puzzle-area" id="sabotage-puzzle-area">
+        <p id="sabotage-prompt" style="margin: 0 0 12px 0; color: #fca5a5;">
+          Hedef 4 kodu karışık dizilim içinden sırayla seç! Doğrular +5s / +3s / +2s ekler; süre biterse kademe başa döner.
+        </p>
+
+        <div class="puzzle-target-strip">
+          <span id="puzzle-instruction">HEDEF 4'LÜ KARIŞIK SIRA:</span>
+          <span class="puzzle-code" id="puzzle-target-val">0xA1 → 0x7F → 0x3C → 0xE9</span>
+        </div>
+
+        <div class="puzzle-grid" id="puzzle-grid"></div>
+        <div class="puzzle-status" id="puzzle-status">Seçim bekleniyor...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Operatör Giriş Ekranı Modalı -->
+  <div class="modal-overlay open" id="login-modal">
+    <div class="modal-box">
+      <h2 style="color: var(--cyan);">☢ REAKTÖR KONTROL GİRİŞİ</h2>
+      <p>Çekirdek kontrol paneline erişmek, rütbe/süre rekorlarını kaydetmek ve kademeleri açmak için operatör adını gir:</p>
+      <form id="login-form">
+        <div class="login-input-group">
+          <input type="text" id="username-input" class="login-input" placeholder="Operatör Kullanıcı Adı..." maxlength="18" autocomplete="off" />
+          <div class="login-error" id="login-error">Lütfen geçerli bir kullanıcı adı girin (en az 2 karakter).</div>
+        </div>
+        <div class="modal-actions">
+          <button type="submit" class="btn-primary">SİSTEME GİRİŞ YAP →</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Nasıl Oynanır Modalı -->
+  <div class="modal-overlay" id="help-modal">
+    <div class="modal-box">
+      <h2 style="color: var(--cyan);">? NASIL OYNANIR</h2>
+      <p>Amacın <strong>ISI</strong> ve <strong>YÜK</strong> değerlerini <code>0</code> veya <code>100</code> sınırına çarptırmadan kademeleri sırayla açmaktır.</p>
+      <ul>
+        <li><strong>Sabotaj Mini-Oyunu (Kademe 2+):</strong> Her 6 turda bir 12 düğümlü karıştırılmış hack bulmacası açılır. Açıklama penceresinde <strong>TAMAM</strong>'a bastığında sayaç başlar; doğru adımlarda <strong>+5s, +3s, +2s</strong> süre eklenir, yanlış seçimde sıra başa sarar ve süre bitene kadar deneyebilirsin.</li>
+        <li><strong>Kuyruk Tahmini:</strong> İleri kademelerde <code>T+2</code> kuyruğundaki sinyaller yaklaşık (<code>~+15</code>) veya gizli (<code>??</code>) görünür; <code>T+1</code> olunca netleşir.</li>
+        <li><strong>Kademe Özet Raporu:</strong> Her kademe bitiminde süre, hata, denge serisi ve <code>S / A / B</code> rütbe dökümü ekrana yansır.</li>
+      </ul>
+      <div class="modal-actions">
+        <button class="btn-primary" id="close-help">ANLAŞILDI</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Oyun Sonu & Kademe Özet Raporu Modalı -->
+  <div class="modal-overlay" id="end-modal">
+    <div class="modal-box">
+      <div class="summary-top-bar">
+        <h2 id="end-title" style="margin: 0;">SİSTEM BAŞARISIZ</h2>
+        <div class="summary-rank-box" id="summary-rank-box">
+          <span>RÜTBE</span>
+          <span class="rank-badge rank-S" id="summary-rank-badge">S</span>
+        </div>
+      </div>
+      <p id="end-desc"></p>
+
+      <div class="summary-grid">
+        <div class="summary-stat">
+          <span class="summary-stat-label">KADEME SÜRESİ</span>
+          <span class="summary-stat-value amber" id="sum-duration">0 dk 0 sn</span>
+        </div>
+        <div class="summary-stat">
+          <span class="summary-stat-label">BU KADEME HATA</span>
+          <span class="summary-stat-value red" id="sum-errors">0 hata</span>
+        </div>
+        <div class="summary-stat">
+          <span class="summary-stat-label">EN YÜKSEK DENGE SERİSİ</span>
+          <span class="summary-stat-value green" id="sum-streak">0</span>
+        </div>
+        <div class="summary-stat">
+          <span class="summary-stat-label">TAMAMLANAN TUR</span>
+          <span class="summary-stat-value cyan" id="sum-turn">1 / 8</span>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="top-btn" id="end-next" style="display:none;">SONRAKİ KADEME →</button>
+        <button class="btn-primary" id="end-retry">TEKRAR DENE</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    class SoundEngine {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+        this.sirenActive = false;
+        this.sirenNodes = null;
+      }
+
+      ensureCtx() {
+        if (!this.ctx) {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+      }
+
+      startRadioactiveSiren() {
+        if (this.sirenActive) {
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume();
+          }
+          return;
+        }
+        this.ensureCtx();
+        const now = this.ctx.currentTime;
+
+        const masterGain = this.ctx.createGain();
+        masterGain.gain.setValueAtTime(0.001, now);
+        masterGain.gain.exponentialRampToValueAtTime(0.16, now + 0.45);
+        masterGain.connect(this.ctx.destination);
+
+        const droneOsc = this.ctx.createOscillator();
+        const droneFilter = this.ctx.createBiquadFilter();
+        const droneGain = this.ctx.createGain();
+        droneOsc.type = "sawtooth";
+        droneOsc.frequency.setValueAtTime(55, now);
+        droneFilter.type = "lowpass";
+        droneFilter.frequency.setValueAtTime(140, now);
+        droneGain.gain.setValueAtTime(0.55, now);
+
+        const pulseLfo = this.ctx.createOscillator();
+        const pulseGain = this.ctx.createGain();
+        pulseLfo.type = "sine";
+        pulseLfo.frequency.setValueAtTime(1.8, now);
+        pulseGain.gain.setValueAtTime(0.2, now);
+        pulseLfo.connect(pulseGain).connect(droneGain.gain);
+
+        droneOsc.connect(droneFilter).connect(droneGain).connect(masterGain);
+
+        const sirenOsc = this.ctx.createOscillator();
+        const sirenFilter = this.ctx.createBiquadFilter();
+        const sirenGain = this.ctx.createGain();
+        sirenOsc.type = "sawtooth";
+        sirenOsc.frequency.setValueAtTime(420, now);
+
+        sirenFilter.type = "bandpass";
+        sirenFilter.frequency.setValueAtTime(650, now);
+        sirenFilter.Q.setValueAtTime(2.4, now);
+        sirenGain.gain.setValueAtTime(0.28, now);
+
+        const sirenLfo = this.ctx.createOscillator();
+        const sirenLfoDepth = this.ctx.createGain();
+        sirenLfo.type = "sine";
+        sirenLfo.frequency.setValueAtTime(0.28, now);
+        sirenLfoDepth.gain.setValueAtTime(210, now);
+
+        sirenLfo.connect(sirenLfoDepth).connect(sirenOsc.frequency);
+        sirenLfo.connect(sirenLfoDepth).connect(sirenFilter.frequency);
+        sirenOsc.connect(sirenFilter).connect(sirenGain).connect(masterGain);
+
+        droneOsc.start(now);
+        pulseLfo.start(now);
+        sirenOsc.start(now);
+        sirenLfo.start(now);
+
+        this.sirenNodes = {
+          masterGain,
+          droneOsc,
+          droneFilter,
+          droneGain,
+          pulseLfo,
+          pulseGain,
+          sirenOsc,
+          sirenFilter,
+          sirenGain,
+          sirenLfo,
+          sirenLfoDepth
+        };
+        this.sirenActive = true;
+      }
+
+      updateDangerIntensity(dangerFactor) {
+        const clamped = Math.max(0, Math.min(1, dangerFactor));
+        const speedSec = (1.25 - clamped * 0.82).toFixed(2);
+        document.documentElement.style.setProperty("--siren-speed", `${speedSec}s`);
+
+        if (!this.sirenActive || !this.sirenNodes || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const n = this.sirenNodes;
+
+        n.masterGain.gain.setTargetAtTime(0.15 + clamped * 0.14, now, 0.08);
+        n.droneOsc.frequency.setTargetAtTime(52 + clamped * 28, now, 0.08);
+        n.droneFilter.frequency.setTargetAtTime(140 + clamped * 260, now, 0.08);
+        n.pulseLfo.frequency.setTargetAtTime(1.8 + clamped * 4.2, now, 0.08);
+        n.sirenOsc.frequency.setTargetAtTime(420 + clamped * 240, now, 0.08);
+        n.sirenFilter.frequency.setTargetAtTime(650 + clamped * 550, now, 0.08);
+        n.sirenLfo.frequency.setTargetAtTime(0.28 + clamped * 1.35, now, 0.08);
+        n.sirenLfoDepth.gain.setTargetAtTime(210 + clamped * 190, now, 0.08);
+      }
+
+      stopRadioactiveSiren() {
+        if (!this.sirenActive || !this.sirenNodes) return;
+        const now = this.ctx.currentTime;
+        const nodes = this.sirenNodes;
+        nodes.masterGain.gain.setValueAtTime(Math.max(0.0001, nodes.masterGain.gain.value), now);
+        nodes.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+
+        setTimeout(() => {
+          try {
+            nodes.droneOsc.stop();
+            nodes.pulseLfo.stop();
+            nodes.sirenOsc.stop();
+            nodes.sirenLfo.stop();
+            nodes.masterGain.disconnect();
+          } catch (_) {}
+        }, 280);
+
+        this.sirenNodes = null;
+        this.sirenActive = false;
+      }
+
+      playSwitch(isA) {
+        if (!this.enabled) return;
+        this.ensureCtx();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(isA ? 185 : 145, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.06);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.07);
+      }
+
+      playHackTone(ok) {
+        if (!this.enabled) return;
+        this.ensureCtx();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = ok ? "sine" : "sawtooth";
+        osc.frequency.setValueAtTime(ok ? 720 : 190, now);
+        if (ok) osc.frequency.exponentialRampToValueAtTime(1040, now + 0.08);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.095);
+      }
+
+      playFault(level) {
+        if (!this.enabled) return;
+        this.ensureCtx();
+        const now = this.ctx.currentTime;
+        const count = level === 2 ? 3 : 2;
+        for (let i = 0; i < count; i++) {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = level === 2 ? "sawtooth" : "sine";
+          osc.frequency.setValueAtTime(level === 2 ? 230 : 440, now + i * 0.11);
+          gain.gain.setValueAtTime(0.14, now + i * 0.11);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.08);
+          osc.connect(gain).connect(this.ctx.destination);
+          osc.start(now + i * 0.11);
+          osc.stop(now + i * 0.11 + 0.09);
+        }
+      }
+
+      playEnd(won) {
+        if (!this.enabled) return;
+        this.ensureCtx();
+        const now = this.ctx.currentTime;
+        if (won) {
+          [330, 440, 660].forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+            gain.gain.setValueAtTime(0.16, now + idx * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.25);
+            osc.connect(gain).connect(this.ctx.destination);
+            osc.start(now + idx * 0.09);
+            osc.stop(now + idx * 0.09 + 0.26);
+          });
+        } else {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(260, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.55);
+          gain.gain.setValueAtTime(0.24, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.56);
+          osc.connect(gain).connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.58);
+        }
+      }
+    }
+
+    const sfx = new SoundEngine();
+
+    const SABOTAGE_TURN_INTERVAL = 6;
+    const STEP_BONUS_MS = [5000, 3000, 2000];
+
+    const STAGES = [
+      {
+        shortName: "Kademe 1",
+        label: "Kademe 1: Kalibrasyon (Kolay)",
+        maxTurns: 8,
+        isiSafe: [12, 88],
+        yukSafe: [10, 90],
+        delaySteps: 1,
+        t2Mode: "clear",
+        strictFaults: false,
+        scale: 0.78,
+        requiredStreak: 0
+      },
+      {
+        shortName: "Kademe 2",
+        label: "Kademe 2: Dengesiz Hat (Sabotaj Her 6 Turda · T+2 Yaklaşık)",
+        maxTurns: 14,
+        isiSafe: [24, 76],
+        yukSafe: [20, 80],
+        delaySteps: 2,
+        t2Mode: "approx",
+        strictFaults: true,
+        scale: 1.18,
+        requiredStreak: 0
+      },
+      {
+        shortName: "Kademe 3",
+        label: "Kademe 3: Zincirleme Kriz (Sabotaj Her 6 Turda · Min. 3 Seri)",
+        maxTurns: 20,
+        isiSafe: [30, 70],
+        yukSafe: [26, 74],
+        delaySteps: 2,
+        t2Mode: "hidden",
+        strictFaults: true,
+        scale: 1.38,
+        requiredStreak: 3
+      },
+      {
+        shortName: "Kademe 4",
+        label: "Kademe 4: Kritik Çekirdek (Sabotaj Her 6 Turda · Min. 5 Seri)",
+        maxTurns: 28,
+        isiSafe: [35, 65],
+        yukSafe: [32, 68],
+        delaySteps: 2,
+        t2Mode: "hidden",
+        strictFaults: true,
+        scale: 1.62,
+        requiredStreak: 5
+      },
+      {
+        shortName: "Sonsuz Mod",
+        label: "Sonsuz Mod: Rekor Protokolü (Sabotaj Her 6 Turda)",
+        maxTurns: Infinity,
+        isiSafe: [28, 72],
+        yukSafe: [25, 75],
+        delaySteps: 2,
+        t2Mode: "hidden",
+        strictFaults: true,
+        scale: 1.45,
+        requiredStreak: 0
+      }
+    ];
+
+    const RANK_WEIGHT = { B: 1, A: 2, S: 3 };
+    const STORAGE_PREFIX = "iki_salter_profile_v3_";
+
+    let currentStageIdx = 0;
+    let state = null;
+    let sirenDesiredOn = true;
+    let leaderboardFilter = "all";
+
+    let currentUser = null;
+    let unlockedStageMax = 0;
+    let stageAccumulatedMs = 0;
+    let activeRunStartMs = null;
+    let stageErrorCount = 0;
+    let timerInterval = null;
+    let stageCompletions = {};
+
+    // Sabotaj mini-game durumu
+    let sabotageActive = false;
+    let sabotageBriefAwaitingConfirm = false;
+    let sabotageInitialDurationMs = 14500;
+    let sabotageDeadlineMs = 0;
+    let sabotageTotalWindowMs = 14500;
+    let sabotageInterval = null;
+    let sabotagePuzzle = null;
+    let recommendedSwitch = null;
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getStorageKey(username) {
+      return `${STORAGE_PREFIX}${username.toLowerCase()}`;
+    }
+
+    function loadUserProfile(username) {
+      try {
+        const raw = localStorage.getItem(getStorageKey(username));
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          unlockedStageMax = typeof parsed.unlockedStageMax === "number" ? parsed.unlockedStageMax : 0;
+          stageCompletions = parsed.stageCompletions || {};
+        } else {
+          unlockedStageMax = 0;
+          stageCompletions = {};
+        }
+      } catch (_) {
+        unlockedStageMax = 0;
+        stageCompletions = {};
+      }
+    }
+
+    function saveUserProfile() {
+      if (!currentUser) return;
+      try {
+        localStorage.setItem(
+          getStorageKey(currentUser),
+          JSON.stringify({
+            username: currentUser,
+            unlockedStageMax,
+            stageCompletions
+          })
+        );
+      } catch (_) {}
+      renderLeaderboard();
+    }
+
+    function collectAllLocalLeaderboardRows() {
+      const rows = [];
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (!key || !key.startsWith(STORAGE_PREFIX)) continue;
+          const raw = localStorage.getItem(key);
+          if (!raw) continue;
+          const parsed = JSON.parse(raw);
+          const operatorName = parsed.username || key.replace(STORAGE_PREFIX, "");
+          const completions = parsed.stageCompletions || {};
+          Object.keys(completions).forEach(stageKey => {
+            const sIdx = Number(stageKey);
+            const rec = completions[stageKey];
+            if (!rec || typeof rec.durationSec !== "number") return;
+            rows.push({
+              username: operatorName,
+              stageIdx: sIdx,
+              stageName: STAGES[sIdx]?.shortName || `Kademe ${sIdx + 1}`,
+              rank: rec.rank || "B",
+              durationSec: rec.durationSec,
+              errors: rec.errors ?? 0
+            });
+          });
+        }
+      } catch (_) {}
+
+      rows.sort((a, b) => {
+        if (leaderboardFilter === "all" && b.stageIdx !== a.stageIdx) {
+          return b.stageIdx - a.stageIdx;
+        }
+        const wA = RANK_WEIGHT[a.rank] || 1;
+        const wB = RANK_WEIGHT[b.rank] || 1;
+        if (wB !== wA) return wB - wA;
+        if (a.errors !== b.errors) return a.errors - b.errors;
+        return a.durationSec - b.durationSec;
+      });
+
+      return leaderboardFilter === "all"
+        ? rows
+        : rows.filter(r => r.stageIdx === Number(leaderboardFilter));
+    }
+
+    function renderLeaderboard() {
+      const tbody = document.getElementById("lb-body");
+      if (!tbody) return;
+      const rows = collectAllLocalLeaderboardRows();
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="lb-empty">Bu filtrede henüz tamamlanmış kademe kaydı yok.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows
+        .slice(0, 15)
+        .map((r, idx) => {
+          const isMe = currentUser && r.username.toLowerCase() === currentUser.toLowerCase();
+          return `
+            <tr class="${isMe ? "me-row" : ""}">
+              <td>#${idx + 1}</td>
+              <td><strong>${escapeHtml(r.username)}</strong>${isMe ? " (Sen)" : ""}</td>
+              <td>${escapeHtml(r.stageName)}</td>
+              <td><span class="rank-badge rank-${r.rank}">${r.rank}</span></td>
+              <td style="color: var(--amber); font-weight: 800;">${formatDurationReadable(r.durationSec)}</td>
+              <td style="color: ${r.errors === 0 ? "#34d399" : "#f87171"};">${r.errors} hata</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function computeRank(stageIdx, durationSec, errors) {
+      const stage = STAGES[stageIdx];
+      const parSec = stage.maxTurns === Infinity ? 75 : Math.max(25, stage.maxTurns * 3.5);
+      if (errors === 0 && durationSec <= parSec) return "S";
+      if (errors <= 2 && durationSec <= parSec * 1.65) return "A";
+      return "B";
+    }
+
+    function isBetterRecord(candidate, existing) {
+      if (!existing) return true;
+      const wCand = RANK_WEIGHT[candidate.rank] || 1;
+      const wExist = RANK_WEIGHT[existing.rank] || 1;
+      if (wCand !== wExist) return wCand > wExist;
+      if (candidate.errors !== existing.errors) return candidate.errors < existing.errors;
+      return candidate.durationSec < existing.durationSec;
+    }
+
+    function formatDuration(totalSeconds) {
+      const mins = Math.floor(totalSeconds / 60);
+      const secs = totalSeconds % 60;
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function formatDurationReadable(totalSeconds) {
+      const mins = Math.floor(totalSeconds / 60);
+      const secs = totalSeconds % 60;
+      if (mins === 0) return `0 dk ${secs} sn`;
+      return `${mins} dk ${secs} sn`;
+    }
+
+    function getCurrentStageElapsedSeconds() {
+      const livePart = activeRunStartMs ? Math.max(0, Date.now() - activeRunStartMs) : 0;
+      return Math.floor((stageAccumulatedMs + livePart) / 1000);
+    }
+
+    function pauseStageClock() {
+      if (activeRunStartMs) {
+        stageAccumulatedMs += Math.max(0, Date.now() - activeRunStartMs);
+        activeRunStartMs = null;
+      }
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      updateTimerDisplay();
+    }
+
+    function resumeStageClock() {
+      if (!currentUser) return;
+      activeRunStartMs = Date.now();
+      if (timerInterval) clearInterval(timerInterval);
+      updateTimerDisplay();
+      timerInterval = setInterval(updateTimerDisplay, 250);
+    }
+
+    function startContinuousStageClock(resetStageTotals = false) {
+      if (resetStageTotals) {
+        stageAccumulatedMs = 0;
+        stageErrorCount = 0;
+      }
+      resumeStageClock();
+    }
+
+    function updateTimerDisplay() {
+      const el = document.getElementById("hud-timer");
+      if (!el || !currentUser) return;
+      el.textContent = formatDuration(getCurrentStageElapsedSeconds());
+    }
+
+    function recordStageError(reason) {
+      stageErrorCount += 1;
+      const errEl = document.getElementById("hud-stage-errors");
+      if (errEl) errEl.textContent = String(stageErrorCount);
+      pushLog(state.turn, `HATA #${stageErrorCount}: ${reason}`);
+    }
+
+    function renderOperatorHud() {
+      const hud = document.getElementById("operator-hud");
+      if (!currentUser) {
+        hud.classList.remove("visible");
+        return;
+      }
+      hud.classList.add("visible");
+      document.getElementById("hud-username").textContent = currentUser;
+      document.getElementById("hud-stage-errors").textContent = String(stageErrorCount);
+      updateTimerDisplay();
+
+      const listEl = document.getElementById("hud-records");
+      const keys = Object.keys(stageCompletions).map(Number).sort((a, b) => a - b);
+      if (keys.length === 0) {
+        listEl.innerHTML = `<div class="op-rec-empty">Henüz kademe tamamlanmadı</div>`;
+      } else {
+        listEl.innerHTML = keys
+          .map(idx => {
+            const rec = stageCompletions[idx];
+            const errText = rec.errors === 0 ? "0 hata" : `${rec.errors} hata`;
+            const rank = rec.rank || "B";
+            return `
+              <div class="op-rec-item">
+                <div class="op-rec-top">
+                  <span>✓ ${STAGES[idx].shortName}</span>
+                  <span>${formatDurationReadable(rec.durationSec)}</span>
+                </div>
+                <div class="op-rec-sub">
+                  <span>Hata: ${errText}</span>
+                  <span class="rank-badge rank-${rank}">${rank}</span>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+      renderStageTabs();
+      renderLeaderboard();
+    }
+
+    function renderStageTabs() {
+      const tabs = document.querySelectorAll("#stage-tabs .stage-tab");
+      tabs.forEach((btn, idx) => {
+        const isLocked = idx > unlockedStageMax;
+        const isCompleted = Boolean(stageCompletions[idx]);
+        btn.classList.toggle("locked", isLocked);
+        btn.classList.toggle("completed", isCompleted);
+        btn.classList.toggle("active", idx === currentStageIdx);
+
+        if (isLocked) {
+          btn.textContent = `🔒 ${STAGES[idx].shortName}`;
+        } else if (isCompleted) {
+          btn.textContent = `✓ ${STAGES[idx].shortName} [${stageCompletions[idx].rank || "B"}]`;
+        } else {
+          btn.textContent = idx === 4 ? "∞ Sonsuz Mod" : STAGES[idx].shortName;
+        }
+      });
+    }
+
+    function syncSirenUI() {
+      const btn = document.getElementById("siren-beacon");
+      const lbl = document.getElementById("siren-label");
+      const ambient = document.getElementById("siren-ambient");
+      btn.classList.toggle("active", sirenDesiredOn);
+      ambient.classList.toggle("active", sirenDesiredOn);
+      lbl.textContent = sirenDesiredOn ? "AKTİF" : "KAPALI";
+    }
+
+    function ensureSirenAudioRunning() {
+      if (!sirenDesiredOn) return;
+      if (!sfx.sirenActive) {
+        sfx.startRadioactiveSiren();
+      } else if (sfx.ctx && sfx.ctx.state === "suspended") {
+        sfx.ctx.resume();
+      }
+      syncSirenUI();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      syncSirenUI();
+      renderLeaderboard();
+      try {
+        sfx.startRadioactiveSiren();
+      } catch (_) {}
+      setTimeout(() => document.getElementById("username-input").focus(), 80);
+    });
+
+    const unlockAudioHandler = () => {
+      ensureSirenAudioRunning();
+      if (sfx.ctx && sfx.ctx.state === "running") {
+        window.removeEventListener("pointerdown", unlockAudioHandler);
+        window.removeEventListener("keydown", unlockAudioHandler);
+      }
+    };
+    window.addEventListener("pointerdown", unlockAudioHandler);
+    window.addEventListener("keydown", unlockAudioHandler);
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function generateSwitches(stage, resources) {
+      const turnProgress = stage.maxTurns === Infinity
+        ? Math.min(0.65, state.turn * 0.018)
+        : (state.turn / stage.maxTurns) * 0.35;
+
+      const difficultyBoost = stage.scale * (1 + turnProgress);
+      const mag = (baseMin, baseMax) => Math.max(5, Math.round(randInt(baseMin, baseMax) * difficultyBoost));
+
+      const isiHigh = resources.ISI >= 52;
+      const yukHigh = resources.YUK >= 52;
+
+      const aInstantDelta = isiHigh ? -mag(11, 16) : mag(9, 15);
+      const aDelayedDelta = yukHigh ? -mag(10, 16) : mag(12, 18);
+
+      const bInstantDelta = yukHigh ? -mag(11, 16) : mag(9, 15);
+      const bDelayedDelta = isiHigh ? -mag(10, 16) : mag(12, 18);
+
+      const delayA = stage.delaySteps === 1 ? 1 : 2;
+      const delayB = stage.delaySteps === 1 ? 1 : (Math.random() < 0.3 ? 1 : 2);
+
+      return {
+        A: {
+          id: "A",
+          subtitle: "Termal Baypas Hattı",
+          instant: { resource: "ISI", delta: aInstantDelta },
+          delayed: { resource: "YUK", delta: aDelayedDelta, delay: delayA },
+          lockedTurns: state?.switches?.A?.lockedTurns || 0,
+          inverted: state?.switches?.A?.inverted || false,
+          heat: state?.switches?.A?.heat || 0
+        },
+        B: {
+          id: "B",
+          subtitle: "Akım Sönümleyici",
+          instant: { resource: "YUK", delta: bInstantDelta },
+          delayed: { resource: "ISI", delta: bDelayedDelta, delay: delayB },
+          lockedTurns: state?.switches?.B?.lockedTurns || 0,
+          inverted: state?.switches?.B?.inverted || false,
+          heat: state?.switches?.B?.heat || 0
+        }
+      };
+    }
+
+    function pushLog(turnNum, text) {
+      state.logs.unshift(`[T${turnNum}] ${text}`);
+      if (state.logs.length > 25) state.logs.pop();
+    }
+
+    function clearSabotageTimer() {
+      if (sabotageInterval) {
+        clearInterval(sabotageInterval);
+        sabotageInterval = null;
+      }
+      sabotageActive = false;
+      sabotageBriefAwaitingConfirm = false;
+      document.getElementById("sabotage-popout-brief").classList.remove("visible");
+      document.getElementById("sabotage-puzzle-area").classList.remove("paused");
+      document.getElementById("sabotage-modal").classList.remove("open");
+    }
+
+    function initGame(stageIdx = currentStageIdx, options = {}) {
+      const { resetClock = false, clearRecommendation = true } = options;
+      clearSabotageTimer();
+      if (clearRecommendation) {
+        recommendedSwitch = null;
+      }
+
+      currentStageIdx = stageIdx;
+      const stage = STAGES[stageIdx];
+
+      state = {
+        turn: 1,
+        maxTurns: stage.maxTurns,
+        status: "PLAYING",
+        resources: { ISI: 50, YUK: 50 },
+        queue: [],
+        faults: [],
+        safeStreak: 0,
+        maxStreakReached: 0,
+        lastDelta: { ISI: 0, YUK: 0 },
+        logs: [],
+        switches: null
+      };
+      state.switches = generateSwitches(stage, state.resources);
+      pushLog(1, `SİSTEM BAŞLATILDI — ${stage.label}`);
+      document.getElementById("end-modal").classList.remove("open");
+
+      if (currentUser) {
+        startContinuousStageClock(resetClock);
+        renderOperatorHud();
+      }
+      render();
+    }
+
+    function pickOptimalSwitch() {
+      const stage = STAGES[currentStageIdx];
+      const isiMid = (stage.isiSafe[0] + stage.isiSafe[1]) / 2;
+      const yukMid = (stage.yukSafe[0] + stage.yukSafe[1]) / 2;
+
+      const scoreSwitch = key => {
+        const sw = state.switches[key];
+        if (!sw || sw.lockedTurns > 0) return -Infinity;
+        const sign = sw.inverted ? -1 : 1;
+        const iVal = sw.instant.delta * sign;
+        const dVal = sw.delayed.delta * sign;
+
+        const simISI = Math.max(0, Math.min(100,
+          state.resources.ISI +
+          (sw.instant.resource === "ISI" ? iVal : 0) +
+          (sw.delayed.resource === "ISI" ? dVal : 0)
+        ));
+        const simYUK = Math.max(0, Math.min(100,
+          state.resources.YUK +
+          (sw.instant.resource === "YUK" ? iVal : 0) +
+          (sw.delayed.resource === "YUK" ? dVal : 0)
+        ));
+
+        const distISI = Math.abs(simISI - isiMid);
+        const distYUK = Math.abs(simYUK - yukMid);
+        const heatPenalty = sw.heat * 0.25;
+        return -(distISI + distYUK + heatPenalty);
+      };
+
+      const scoreA = scoreSwitch("A");
+      const scoreB = scoreSwitch("B");
+      if (scoreA === -Infinity && scoreB === -Infinity) return "A";
+      return scoreA >= scoreB ? "A" : "B";
+    }
+
+    function runSabotageCountdownLoop() {
+      if (sabotageInterval) clearInterval(sabotageInterval);
+      sabotageInterval = setInterval(() => {
+        if (!sabotageActive || sabotageBriefAwaitingConfirm) return;
+        const leftMs = Math.max(0, sabotageDeadlineMs - Date.now());
+        const secLeft = (leftMs / 1000).toFixed(1);
+        const pct = Math.max(0, Math.min(100, (leftMs / sabotageTotalWindowMs) * 100));
+
+        document.getElementById("sabotage-countdown").textContent = `${secLeft}s`;
+        document.getElementById("sabotage-progress-bar").style.width = `${pct}%`;
+
+        if (leftMs <= 0) {
+          failSabotage("Süre doldu! Sabotaj engellenemedi.");
+        }
+      }, 60);
+    }
+
+    function confirmSabotageBriefAndStartTimer() {
+      if (!sabotageActive || !sabotageBriefAwaitingConfirm) return;
+      sabotageBriefAwaitingConfirm = false;
+
+      document.getElementById("sabotage-popout-brief").classList.remove("visible");
+      document.getElementById("sabotage-puzzle-area").classList.remove("paused");
+
+      sabotageTotalWindowMs = sabotageInitialDurationMs;
+      sabotageDeadlineMs = Date.now() + sabotageInitialDurationMs;
+      document.getElementById("sabotage-countdown").textContent = `${(sabotageInitialDurationMs / 1000).toFixed(1)}s`;
+      document.getElementById("sabotage-progress-bar").style.width = "100%";
+      document.getElementById("puzzle-status").textContent =
+        `Sayaç başladı! 0 / 4 tamamlandı · Sıradaki: ${sabotagePuzzle.sequence[0]} (1. doğru +5s)`;
+
+      resumeStageClock();
+      runSabotageCountdownLoop();
+    }
+
+    // Sabotaj Mini-Game Başlatıcı (Pop-out açıklama + TAMAM butonuyla sayaç başlatma)
+    function startSabotageMiniGame() {
+      sabotageActive = true;
+      sabotageBriefAwaitingConfirm = true;
+      sabotageInitialDurationMs = currentStageIdx >= 3 ? 12500 : 14500;
+      sabotageTotalWindowMs = sabotageInitialDurationMs;
+      sabotageDeadlineMs = 0;
+
+      if (sabotageInterval) {
+        clearInterval(sabotageInterval);
+        sabotageInterval = null;
+      }
+      pauseStageClock();
+
+      sfx.playFault(2);
+      triggerShake();
+      pushLog(state.turn, `👾 SABOTAJ ALARMI! Açıklama onaylandığında sayaç başlayacak.`);
+
+      const pool = [
+        "0xA1", "0x7F", "0x3C", "0xE9",
+        "0x5B", "0xD4", "0x82", "0xF0",
+        "0x19", "0x6E", "0xC7", "0x4A"
+      ];
+      const boardCodes = shuffleArray(pool).slice(0, 12);
+      const candidateIndices = shuffleArray([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+      const pickedIndicesOrder = [];
+      for (const idx of candidateIndices) {
+        if (pickedIndicesOrder.length === 0) {
+          pickedIndicesOrder.push(idx);
+        } else {
+          const prev = pickedIndicesOrder[pickedIndicesOrder.length - 1];
+          if (Math.abs(idx - prev) !== 1 || pickedIndicesOrder.length >= 3) {
+            pickedIndicesOrder.push(idx);
+          }
+        }
+        if (pickedIndicesOrder.length === 4) break;
+      }
+      while (pickedIndicesOrder.length < 4) {
+        const nextIdx = candidateIndices.find(i => !pickedIndicesOrder.includes(i));
+        if (nextIdx !== undefined) pickedIndicesOrder.push(nextIdx);
+      }
+
+      const sequence = pickedIndicesOrder.map(i => boardCodes[i]);
+
+      sabotagePuzzle = {
+        sequence,
+        stepIndex: 0,
+        pickedIndices: []
+      };
+
+      document.getElementById("sabotage-countdown").textContent =
+        `${(sabotageInitialDurationMs / 1000).toFixed(1)}s (BEKLEMEDE)`;
+      document.getElementById("sabotage-progress-bar").style.width = "100%";
+
+      document.getElementById("puzzle-instruction").textContent = "HEDEF 4'LÜ KARIŞIK SIRA:";
+      document.getElementById("puzzle-target-val").textContent = sequence.join(" → ");
+      document.getElementById("puzzle-status").textContent =
+        "Açıklama penceresinde TAMAM butonuna basarak sayacı başlat.";
+
+      const grid = document.getElementById("puzzle-grid");
+      grid.innerHTML = "";
+      boardCodes.forEach((code, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "puzzle-node-btn";
+        btn.textContent = code;
+        btn.addEventListener("click", () => handlePuzzleNodeClick(code, idx, btn));
+        grid.appendChild(btn);
+      });
+
+      const briefEl = document.getElementById("sabotage-popout-brief");
+      briefEl.classList.remove("visible");
+      void briefEl.offsetWidth;
+      briefEl.classList.add("visible");
+
+      document.getElementById("sabotage-puzzle-area").classList.add("paused");
+      document.getElementById("sabotage-modal").classList.add("open");
+    }
+
+    function handlePuzzleNodeClick(code, idx, btnEl) {
+      if (!sabotageActive || sabotageBriefAwaitingConfirm || !sabotagePuzzle) return;
+      const expected = sabotagePuzzle.sequence[sabotagePuzzle.stepIndex];
+
+      if (code === expected && !sabotagePuzzle.pickedIndices.includes(idx)) {
+        const currentStep = sabotagePuzzle.stepIndex;
+        const bonusMs = STEP_BONUS_MS[currentStep] || 0;
+        if (bonusMs > 0) {
+          sabotageDeadlineMs += bonusMs;
+          sabotageTotalWindowMs += bonusMs;
+        }
+
+        sfx.playHackTone(true);
+        sabotagePuzzle.pickedIndices.push(idx);
+        sabotagePuzzle.stepIndex += 1;
+        btnEl.classList.add("picked");
+
+        if (sabotagePuzzle.stepIndex >= sabotagePuzzle.sequence.length) {
+          winSabotage();
+        } else {
+          const nextCode = sabotagePuzzle.sequence[sabotagePuzzle.stepIndex];
+          const nextBonusSec = (STEP_BONUS_MS[sabotagePuzzle.stepIndex] || 0) / 1000;
+          const bonusLabel = bonusMs > 0 ? ` (+${bonusMs / 1000}s eklendi!)` : "";
+          const nextHint = nextBonusSec > 0 ? ` · ${sabotagePuzzle.stepIndex + 1}. doğru +${nextBonusSec}s` : "";
+          document.getElementById("puzzle-status").textContent =
+            `${sabotagePuzzle.stepIndex} / 4 tamamlandı${bonusLabel} → Sıradaki: ${nextCode}${nextHint}`;
+        }
+      } else {
+        sfx.playHackTone(false);
+        btnEl.classList.add("wrong-flash");
+        setTimeout(() => btnEl.classList.remove("wrong-flash"), 280);
+
+        sabotagePuzzle.stepIndex = 0;
+        sabotagePuzzle.pickedIndices = [];
+        document.querySelectorAll("#puzzle-grid .puzzle-node-btn").forEach(b => b.classList.remove("picked"));
+        document.getElementById("puzzle-status").textContent =
+          `⚠ Yanlış seçim (${code})! Sıra sıfırlandı — süre bitene kadar tekrar deneyebilirsin → ${sabotagePuzzle.sequence[0]}`;
+      }
+    }
+
+    function winSabotage() {
+      clearSabotageTimer();
+      resumeStageClock();
+      recommendedSwitch = pickOptimalSwitch();
+      sfx.playEnd(true);
+      pushLog(state.turn, `✓ SABOTAJ ÇÖZÜLDÜ! Güvenli şalter önerisi: ŞALTER ${recommendedSwitch} (Yeşil Vurgulu).`);
+      render();
+    }
+
+    function failSabotage(reason) {
+      clearSabotageTimer();
+      recommendedSwitch = null;
+      sfx.playEnd(false);
+      triggerShake();
+      recordStageError(`${reason} Kademe başa döndürüldü.`);
+      saveUserProfile();
+      initGame(currentStageIdx, { resetClock: false, clearRecommendation: true });
+    }
+
+    function triggerScreenFrameGlow(choice) {
+      const glowEl = document.getElementById("screen-glow");
+      glowEl.classList.remove("flash-a", "flash-b");
+      void glowEl.offsetWidth;
+      glowEl.classList.add(choice === "A" ? "flash-a" : "flash-b");
+    }
+
+    function triggerShake() {
+      const el = document.getElementById("app-shell");
+      el.classList.remove("shake");
+      void el.offsetWidth;
+      el.classList.add("shake");
+    }
+
+    function stepTurn(choice) {
+      if (!currentUser || sabotageActive) return;
+      if (state.status !== "PLAYING") return;
+      ensureSirenAudioRunning();
+
+      const stage = STAGES[currentStageIdx];
+      const sw = state.switches[choice];
+      const otherKey = choice === "A" ? "B" : "A";
+      const otherSw = state.switches[otherKey];
+
+      if (sw.lockedTurns > 0) return;
+
+      if (recommendedSwitch) {
+        recommendedSwitch = null;
+      }
+
+      sfx.playSwitch(choice === "A");
+      triggerScreenFrameGlow(choice);
+
+      const heatGain = currentStageIdx === 0 ? 25 : (currentStageIdx >= 3 ? 42 : 35);
+      sw.heat = Math.min(100, sw.heat + heatGain);
+      otherSw.heat = Math.max(0, otherSw.heat - 30);
+
+      if (sw.heat >= 100) {
+        sw.lockedTurns = Math.max(sw.lockedTurns, 1);
+        sw.heat = 40;
+        pushLog(state.turn, `ŞALTER ${choice} AŞIRI ISINDI — 1 tur soğuma moduna girdi.`);
+      }
+
+      const prevISI = state.resources.ISI;
+      const prevYUK = state.resources.YUK;
+      const executedTurn = state.turn;
+
+      const sign = sw.inverted ? -1 : 1;
+      let instDelta = sw.instant.delta * sign;
+      let delDelta = sw.delayed.delta * sign;
+
+      if (state.faults.some(f => f.type === "QUEUE_DRIFT")) {
+        delDelta += currentStageIdx >= 2 ? 8 : 6;
+      }
+
+      state.resources[sw.instant.resource] += instDelta;
+
+      const earlyShift = state.faults.some(f => f.type === "EARLY_SHIFT") ? 1 : sw.delayed.delay;
+      state.queue.push({
+        source: choice,
+        resource: sw.delayed.resource,
+        delta: delDelta,
+        turnsLeft: earlyShift,
+        maskedAtStart: earlyShift === 2 && stage.t2Mode !== "clear"
+      });
+
+      const nextQueue = [];
+      for (const item of state.queue) {
+        item.turnsLeft -= 1;
+        if (item.turnsLeft <= 0) {
+          state.resources[item.resource] += item.delta;
+        } else {
+          nextQueue.push(item);
+        }
+      }
+      state.queue = nextQueue;
+
+      if (state.faults.some(f => f.type === "THERMAL_LEAK")) {
+        state.resources.ISI += currentStageIdx >= 2 ? 6 : 4;
+      }
+
+      state.resources.ISI = Math.round(state.resources.ISI);
+      state.resources.YUK = Math.round(state.resources.YUK);
+      state.lastDelta = {
+        ISI: state.resources.ISI - prevISI,
+        YUK: state.resources.YUK - prevYUK
+      };
+
+      state.faults = state.faults
+        .map(f => ({ ...f, remainingTurns: f.remainingTurns - 1 }))
+        .filter(f => f.remainingTurns > 0);
+
+      state.switches.A.lockedTurns = Math.max(0, state.switches.A.lockedTurns - 1);
+      state.switches.B.lockedTurns = Math.max(0, state.switches.B.lockedTurns - 1);
+      if (!state.faults.some(f => f.type === "INVERT")) {
+        state.switches.A.inverted = false;
+        state.switches.B.inverted = false;
+      }
+
+      if (
+        state.resources.ISI <= 0 || state.resources.ISI >= 100 ||
+        state.resources.YUK <= 0 || state.resources.YUK >= 100
+      ) {
+        state.resources.ISI = Math.max(0, Math.min(100, state.resources.ISI));
+        state.resources.YUK = Math.max(0, Math.min(100, state.resources.YUK));
+        state.status = "LOST";
+        recordStageError(`Kritik sınır çöküşü (ISI: ${state.resources.ISI}, YÜK: ${state.resources.YUK})`);
+        document.getElementById("hud-stage-errors").textContent = String(stageErrorCount);
+        sfx.playEnd(false);
+        triggerShake();
+        showEndModal({
+          won: false,
+          desc: `Kritik sınır aşıldı (ISI: ${state.resources.ISI}, YÜK: ${state.resources.YUK}). Kademe sayacı çalışmaya devam ediyor; hata sayısına +1 eklendi.`,
+          durationSec: getCurrentStageElapsedSeconds(),
+          errors: stageErrorCount,
+          maxStreak: state.maxStreakReached,
+          completedTurn: executedTurn,
+          rank: null
+        });
+        render();
+        return;
+      }
+
+      const inSafeISI = state.resources.ISI >= stage.isiSafe[0] && state.resources.ISI <= stage.isiSafe[1];
+      const inSafeYUK = state.resources.YUK >= stage.yukSafe[0] && state.resources.YUK <= stage.yukSafe[1];
+
+      pushLog(executedTurn, `Şalter ${choice} tetiklendi (${sw.instant.resource} ${formatDelta(instDelta)}).`);
+
+      if (inSafeISI && inSafeYUK) {
+        state.safeStreak += 1;
+        if (state.safeStreak > state.maxStreakReached) {
+          state.maxStreakReached = state.safeStreak;
+        }
+        if (state.safeStreak >= 2 && state.faults.length > 0) {
+          const cleared = state.faults.shift();
+          state.safeStreak = 0;
+          pushLog(executedTurn, `Denge sağlandı → ${cleared.label} temizlendi.`);
+        }
+      } else {
+        state.safeStreak = 0;
+        triggerShake();
+        const hasLvl1 = state.faults.some(f => f.level === 1);
+        const extreme = state.resources.ISI >= 90 || state.resources.ISI <= 10 || state.resources.YUK >= 90 || state.resources.YUK <= 10;
+
+        if ((hasLvl1 || extreme) && stage.strictFaults) {
+          sfx.playFault(2);
+          if (Math.random() < 0.5 && state.switches[otherKey].lockedTurns === 0) {
+            state.switches[otherKey].lockedTurns = 2;
+            state.faults.push({
+              level: 2,
+              type: "LOCK",
+              label: `Seviye 2: Şalter ${otherKey} Kilitli`,
+              remainingTurns: 2
+            });
+            recordStageError(`Seviye 2 Alarm: Şalter ${otherKey} kilitlendi`);
+          } else {
+            state.switches[otherKey].inverted = true;
+            state.faults.push({
+              level: 2,
+              type: "INVERT",
+              label: `Seviye 2: Şalter ${otherKey} Ters`,
+              remainingTurns: 2
+            });
+            recordStageError(`Seviye 2 Alarm: Şalter ${otherKey} kutupları terslendi`);
+          }
+        } else {
+          sfx.playFault(1);
+          const lvl1Pool = [
+            { type: "QUEUE_DRIFT", label: "Seviye 1: Kuyruk Sapması" },
+            { type: "THERMAL_LEAK", label: "Seviye 1: Termal Sızıntı" }
+          ];
+          if (stage.delaySteps > 1) {
+            lvl1Pool.push({ type: "EARLY_SHIFT", label: "Seviye 1: Erken Tetikleme (T+1)" });
+          }
+          const picked = lvl1Pool[randInt(0, lvl1Pool.length - 1)];
+          state.faults.push({
+            level: 1,
+            type: picked.type,
+            label: picked.label,
+            remainingTurns: 2
+          });
+          recordStageError(`Bant taşması (${picked.label})`);
+        }
+        document.getElementById("hud-stage-errors").textContent = String(stageErrorCount);
+      }
+
+      if (state.turn >= stage.maxTurns) {
+        if (stage.requiredStreak > 0 && state.maxStreakReached < stage.requiredStreak) {
+          state.status = "LOST";
+          recordStageError(`Yetersiz Denge Serisi (${state.maxStreakReached}/${stage.requiredStreak})`);
+          document.getElementById("hud-stage-errors").textContent = String(stageErrorCount);
+          sfx.playEnd(false);
+          showEndModal({
+            won: false,
+            desc: `${stage.shortName} protokolü için en az ${stage.requiredStreak} ardışık Denge Serisi gerekiyordu (En yüksek serin: ${state.maxStreakReached}). Kademe sayacı akmaya devam ediyor.`,
+            durationSec: getCurrentStageElapsedSeconds(),
+            errors: stageErrorCount,
+            maxStreak: state.maxStreakReached,
+            completedTurn: executedTurn,
+            rank: null
+          });
+          render();
+          return;
+        }
+
+        state.status = "WON";
+        sfx.playEnd(true);
+        const totalSec = getCurrentStageElapsedSeconds();
+        const finalErrors = stageErrorCount;
+        const earnedRank = computeRank(currentStageIdx, totalSec, finalErrors);
+
+        const candidateRec = {
+          durationSec: totalSec,
+          errors: finalErrors,
+          rank: earnedRank
+        };
+        const existingRec = stageCompletions[currentStageIdx];
+        if (isBetterRecord(candidateRec, existingRec)) {
+          stageCompletions[currentStageIdx] = candidateRec;
+        } else {
+          stageCompletions[currentStageIdx] = {
+            ...existingRec,
+            durationSec: totalSec,
+            errors: finalErrors
+          };
+        }
+
+        if (currentStageIdx + 1 > unlockedStageMax && currentStageIdx + 1 < STAGES.length) {
+          unlockedStageMax = currentStageIdx + 1;
+        }
+        saveUserProfile();
+        renderOperatorHud();
+
+        pushLog(
+          executedTurn,
+          `BAŞARILI! ${stage.shortName} ${formatDurationReadable(totalSec)}, ${finalErrors} hata · Rütbe: ${earnedRank}`
+        );
+        showEndModal({
+          won: true,
+          desc: `${stage.shortName} başarıyla tamamlandı! ${
+            currentStageIdx + 1 < STAGES.length ? `${STAGES[currentStageIdx + 1].shortName} kilidi açıldı.` : ""
+          }`,
+          durationSec: totalSec,
+          errors: finalErrors,
+          maxStreak: state.maxStreakReached,
+          completedTurn: executedTurn,
+          rank: earnedRank
+        });
+        render();
+        return;
+      }
+
+      state.turn += 1;
+      const nextSwitches = generateSwitches(stage, state.resources);
+      nextSwitches.A.lockedTurns = state.switches.A.lockedTurns;
+      nextSwitches.B.lockedTurns = state.switches.B.lockedTurns;
+      nextSwitches.A.inverted = state.switches.A.inverted;
+      nextSwitches.B.inverted = state.switches.B.inverted;
+      nextSwitches.A.heat = state.switches.A.heat;
+      nextSwitches.B.heat = state.switches.B.heat;
+      state.switches = nextSwitches;
+
+      render();
+
+      if (currentStageIdx >= 1 && state.turn % SABOTAGE_TURN_INTERVAL === 0) {
+        startSabotageMiniGame();
+      }
+    }
+
+    function showEndModal({ won, desc, durationSec, errors, maxStreak, completedTurn, rank }) {
+      const stage = STAGES[currentStageIdx];
+      const title = document.getElementById("end-title");
+      const nextBtn = document.getElementById("end-next");
+      const rankBox = document.getElementById("summary-rank-box");
+      const rankBadge = document.getElementById("summary-rank-badge");
+
+      title.textContent = won ? `${stage.shortName.toUpperCase()} TAMAMLANDI` : "SİSTEM BAŞARISIZ";
+      title.style.color = won ? "var(--green)" : "var(--red)";
+      document.getElementById("end-desc").textContent = desc;
+
+      if (won && rank) {
+        rankBox.classList.add("visible");
+        rankBadge.textContent = rank;
+        rankBadge.className = `rank-badge rank-${rank}`;
+      } else {
+        rankBox.classList.remove("visible");
+      }
+
+      document.getElementById("sum-duration").textContent = formatDurationReadable(durationSec);
+      document.getElementById("sum-errors").textContent = `${errors} hata`;
+      document.getElementById("sum-streak").textContent = `${maxStreak} seri`;
+      document.getElementById("sum-turn").textContent =
+        stage.maxTurns === Infinity ? `${completedTurn} / ∞` : `${completedTurn} / ${stage.maxTurns}`;
+
+      nextBtn.style.display = won && currentStageIdx < STAGES.length - 1 ? "inline-block" : "none";
+      document.getElementById("end-modal").classList.add("open");
+    }
+
+    function updateDynamicFavicon(severity) {
+      const statusColor = severity === "critical" ? "%23ef4444" : severity === "lvl1" ? "%23f59e0b" : "%2322c55e";
+      const frameColor = severity === "critical" ? "%23ef4444" : "%2306b6d4";
+      const svg = `%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='12' fill='%23080d14' stroke='${frameColor}' stroke-width='4'/%3E%3Crect x='15' y='16' width='12' height='32' rx='4' fill='%23131c2b' stroke='%2306b6d4' stroke-width='2'/%3E%3Crect x='17' y='18' width='8' height='12' rx='2' fill='%2306b6d4'/%3E%3Crect x='37' y='16' width='12' height='32' rx='4' fill='%23131c2b' stroke='%23f59e0b' stroke-width='2'/%3E%3Crect x='39' y='34' width='8' height='12' rx='2' fill='%23f59e0b'/%3E%3Ccircle cx='32' cy='10' r='3.5' fill='${statusColor}'/%3E%3C/svg%3E`;
+      document.getElementById("dynamic-favicon").href = `data:image/svg+xml,${svg}`;
+    }
+
+    function formatDelta(val) {
+      return val > 0 ? `+${val}` : `${val}`;
+    }
+
+    function formatMaskedQueueValue(item, isT2) {
+      const stage = STAGES[currentStageIdx];
+      if (!isT2 || stage.t2Mode === "clear") {
+        return `<span class="${item.delta >= 0 ? "val-pos" : "val-neg"}">${formatDelta(item.delta)}</span>`;
+      }
+      if (stage.t2Mode === "approx") {
+        const rounded = Math.round(Math.abs(item.delta) / 5) * 5;
+        const sign = item.delta >= 0 ? "+" : "-";
+        return `<span class="q-approx">~${sign}${rounded}</span>`;
+      }
+      return `<span class="q-hidden">??</span>`;
+    }
+
+    function computeDangerFactor() {
+      const isiEdgeDist = Math.min(state.resources.ISI, 100 - state.resources.ISI);
+      const yukEdgeDist = Math.min(state.resources.YUK, 100 - state.resources.YUK);
+      const minDist = Math.min(isiEdgeDist, yukEdgeDist);
+      const proximityDanger = Math.max(0, (32 - minDist) / 32);
+      const faultDanger = Math.min(1, state.faults.length * 0.35 + (state.faults.some(f => f.level === 2) ? 0.45 : 0));
+      return Math.max(proximityDanger, faultDanger, sabotageActive ? 0.95 : 0);
+    }
+
+    function render() {
+      const stage = STAGES[currentStageIdx];
+
+      const banner = document.getElementById("sabotage-banner");
+      if (recommendedSwitch) {
+        banner.classList.add("visible");
+        document.getElementById("sabotage-rec-text").textContent = `ŞALTER ${recommendedSwitch}`;
+      } else {
+        banner.classList.remove("visible");
+      }
+
+      document.getElementById("stage-subtitle").textContent = stage.label;
+      document.getElementById("turn-val").textContent =
+        stage.maxTurns === Infinity ? `${state.turn} / ∞` : `${state.turn} / ${stage.maxTurns}`;
+      document.getElementById("streak-val").textContent =
+        stage.requiredStreak > 0 ? `${state.safeStreak} / ${stage.requiredStreak}` : `${state.safeStreak}`;
+
+      renderStageTabs();
+
+      ["ISI", "YUK"].forEach(key => {
+        const lower = key.toLowerCase();
+        const val = state.resources[key];
+        const safe = key === "ISI" ? stage.isiSafe : stage.yukSafe;
+        const delta = state.lastDelta[key];
+
+        document.getElementById(`val-${lower}`).textContent = val;
+        document.getElementById(`band-${lower}`).textContent = `BANT: ${safe[0]} - ${safe[1]}`;
+
+        const deltaEl = document.getElementById(`delta-${lower}`);
+        if (delta !== 0) {
+          deltaEl.textContent = `(${formatDelta(delta)})`;
+          deltaEl.style.color = delta > 0 ? "#fbbf24" : "#38bdf8";
+        } else {
+          deltaEl.textContent = "";
+        }
+
+        const zone = document.getElementById(`zone-${lower}`);
+        zone.style.left = `${safe[0]}%`;
+        zone.style.width = `${safe[1] - safe[0]}%`;
+
+        const bar = document.getElementById(`bar-${lower}`);
+        const box = document.getElementById(`box-${lower}`);
+        bar.style.width = `${val}%`;
+        box.classList.remove("warn", "danger");
+
+        if (val <= 12 || val >= 88) {
+          bar.style.background = "linear-gradient(90deg, #dc2626, #f87171)";
+          box.classList.add("danger");
+        } else if (val < safe[0] || val > safe[1]) {
+          bar.style.background = "linear-gradient(90deg, #d97706, #fbbf24)";
+          box.classList.add("warn");
+        } else {
+          bar.style.background = "linear-gradient(90deg, #0284c7, #22d3ee)";
+        }
+      });
+
+      const dangerFactor = computeDangerFactor();
+      sfx.updateDangerIntensity(dangerFactor);
+
+      const led = document.getElementById("main-led");
+      const pill = document.getElementById("status-pill");
+      led.className = "main-led";
+      pill.className = "status-pill";
+
+      const hasLvl2 = state.faults.some(f => f.level === 2);
+      const isCrit = state.resources.ISI <= 12 || state.resources.ISI >= 88 || state.resources.YUK <= 12 || state.resources.YUK >= 88;
+      let severity = "normal";
+
+      if (hasLvl2 || isCrit || sabotageActive) {
+        led.classList.add("critical");
+        pill.classList.add("critical");
+        pill.textContent = sabotageActive ? "SABOTAJ AKTİF" : "KRİTİK ALARM";
+        severity = "critical";
+      } else if (state.faults.length > 0) {
+        led.classList.add("lvl1");
+        pill.classList.add("lvl1");
+        pill.textContent = "UYARI";
+        severity = "lvl1";
+      } else {
+        pill.textContent = "STABİL";
+      }
+      updateDynamicFavicon(severity);
+
+      const t1Items = state.queue.filter(q => q.turnsLeft === 1);
+      const t2Items = state.queue.filter(q => q.turnsLeft === 2);
+      renderQueue("q-t1", t1Items, false);
+      renderQueue("q-t2", t2Items, true);
+
+      const t2Card = document.getElementById("q-t2-card");
+      const t2Badge = document.getElementById("t2-badge");
+      if (stage.delaySteps === 1) {
+        t2Card.classList.add("locked-slot");
+        t2Badge.style.display = "inline-block";
+      } else {
+        t2Card.classList.remove("locked-slot");
+        t2Badge.style.display = "none";
+      }
+
+      document.getElementById("fault-count").textContent = `${state.faults.length} AKTİF`;
+      const fList = document.getElementById("fault-list");
+      fList.innerHTML = "";
+      if (state.faults.length === 0) {
+        fList.textContent = "Arıza yok. Değerleri güvenli bantta tutarak istikrarı koru.";
+      } else {
+        state.faults.forEach(f => {
+          const item = document.createElement("div");
+          item.className = `fault-item ${f.level === 2 ? "lvl2" : "lvl1"}`;
+          item.innerHTML = `<span>${f.label}</span><strong>${f.remainingTurns}T</strong>`;
+          fList.appendChild(item);
+        });
+      }
+
+      ["A", "B"].forEach(id => {
+        const lower = id.toLowerCase();
+        const sw = state.switches[id];
+        const btn = document.getElementById(`btn-${lower}`);
+        const lock = document.getElementById(`lock-${lower}`);
+        const sub = document.getElementById(`sub-${lower}`);
+        const eff = document.getElementById(`eff-${lower}`);
+        const wearTag = document.getElementById(`wear-tag-${lower}`);
+        const wearBar = document.getElementById(`wear-bar-${lower}`);
+
+        btn.disabled = sw.lockedTurns > 0 || state.status !== "PLAYING" || !currentUser || sabotageActive;
+        btn.classList.toggle("inverted", sw.inverted);
+        btn.classList.toggle("overheated", sw.heat >= 70);
+        btn.classList.toggle("recommended-green", recommendedSwitch === id);
+
+        wearTag.textContent = `ISI: ${sw.heat}%`;
+        wearTag.classList.toggle("hot", sw.heat >= 70);
+        wearBar.style.width = `${sw.heat}%`;
+
+        if (sw.lockedTurns > 0) {
+          lock.style.display = "flex";
+          lock.textContent = `SOĞUMA / KİLİT: ${sw.lockedTurns} TUR`;
+        } else {
+          lock.style.display = "none";
+        }
+
+        sub.textContent = sw.inverted ? `${sw.subtitle} [KUTUP TERS!]` : sw.subtitle;
+
+        const sign = sw.inverted ? -1 : 1;
+        const iVal = sw.instant.delta * sign;
+        const dVal = sw.delayed.delta * sign;
+
+        eff.innerHTML = `
+          <div class="sw-row" style="margin-bottom:6px;">
+            <span>ŞİMDİ:</span>
+            <span class="${iVal >= 0 ? "val-pos" : "val-neg"}">${sw.instant.resource} ${formatDelta(iVal)}</span>
+          </div>
+          <div class="sw-row">
+            <span>T+${sw.delayed.delay} SONRA:</span>
+            <span class="${dVal >= 0 ? "val-pos" : "val-neg"}">${sw.delayed.resource} ${formatDelta(dVal)}</span>
+          </div>
+        `;
+      });
+
+      const feed = document.getElementById("log-feed");
+      feed.innerHTML = state.logs.map(line => `<div class="log-line">${line}</div>`).join("");
+    }
+
+    function renderQueue(id, items, isT2) {
+      const box = document.getElementById(id);
+      box.innerHTML = "";
+      if (items.length === 0) {
+        box.innerHTML = `<div class="q-empty">Bekleyen etki yok</div>`;
+        return;
+      }
+      items.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "q-entry";
+        div.innerHTML = `
+          <span>[${item.source}] ${item.resource}</span>
+          ${formatMaskedQueueValue(item, isT2)}
+        `;
+        box.appendChild(div);
+      });
+    }
+
+    document.getElementById("confirm-sabotage-brief-btn").addEventListener("click", confirmSabotageBriefAndStartTimer);
+
+    document.getElementById("lb-filters").addEventListener("click", e => {
+      const btn = e.target.closest(".lb-filter-btn");
+      if (!btn) return;
+      leaderboardFilter = btn.dataset.filter;
+      document.querySelectorAll("#lb-filters .lb-filter-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.filter === leaderboardFilter);
+      });
+      renderLeaderboard();
+    });
+
+    document.getElementById("login-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const input = document.getElementById("username-input");
+      const err = document.getElementById("login-error");
+      const name = input.value.trim();
+
+      if (name.length < 2) {
+        err.style.display = "block";
+        input.focus();
+        return;
+      }
+
+      err.style.display = "none";
+      currentUser = name;
+      loadUserProfile(currentUser);
+      document.getElementById("login-modal").classList.remove("open");
+
+      ensureSirenAudioRunning();
+      initGame(0, { resetClock: true, clearRecommendation: true });
+    });
+
+    document.getElementById("switch-user-btn").addEventListener("click", () => {
+      clearSabotageTimer();
+      recommendedSwitch = null;
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      currentUser = null;
+      stageAccumulatedMs = 0;
+      activeRunStartMs = null;
+      stageErrorCount = 0;
+      renderOperatorHud();
+      document.getElementById("username-input").value = "";
+      document.getElementById("login-modal").classList.add("open");
+      setTimeout(() => document.getElementById("username-input").focus(), 60);
+    });
+
+    document.getElementById("siren-beacon").addEventListener("click", e => {
+      e.stopPropagation();
+      sirenDesiredOn = !sirenDesiredOn;
+      if (sirenDesiredOn) {
+        sfx.startRadioactiveSiren();
+        sfx.updateDangerIntensity(computeDangerFactor());
+      } else {
+        sfx.stopRadioactiveSiren();
+      }
+      syncSirenUI();
+    });
+
+    document.getElementById("btn-a").addEventListener("click", () => stepTurn("A"));
+    document.getElementById("btn-b").addEventListener("click", () => stepTurn("B"));
+
+    document.addEventListener("keydown", e => {
+      if (!currentUser || sabotageActive) return;
+      if (document.getElementById("login-modal").classList.contains("open")) return;
+      if (e.key === "a" || e.key === "A" || e.key === "ArrowLeft") {
+        stepTurn("A");
+      } else if (e.key === "b" || e.key === "B" || e.key === "d" || e.key === "D" || e.key === "ArrowRight") {
+        stepTurn("B");
+      }
+    });
+
+    document.getElementById("stage-tabs").addEventListener("click", e => {
+      const btn = e.target.closest(".stage-tab");
+      if (!btn || !currentUser) return;
+      const targetStage = Number(btn.dataset.stage);
+      if (targetStage > unlockedStageMax) {
+        pushLog(state.turn, `ERİŞİM REDDEDİLDİ: Önce ${STAGES[targetStage - 1].shortName} tamamlanmalı.`);
+        render();
+        return;
+      }
+      ensureSirenAudioRunning();
+      const isSameStage = targetStage === currentStageIdx;
+      initGame(targetStage, { resetClock: !isSameStage, clearRecommendation: true });
+    });
+
+    document.getElementById("sound-btn").addEventListener("click", e => {
+      sfx.enabled = !sfx.enabled;
+      e.target.textContent = sfx.enabled ? "🔊 SES AÇIK" : "🔇 SES KAPALI";
+    });
+
+    document.getElementById("reset-btn").addEventListener("click", () => initGame(currentStageIdx, { resetClock: false, clearRecommendation: true }));
+    document.getElementById("end-retry").addEventListener("click", () => initGame(currentStageIdx, { resetClock: false, clearRecommendation: true }));
+    document.getElementById("end-next").addEventListener("click", () => {
+      const nextIdx = Math.min(STAGES.length - 1, currentStageIdx + 1);
+      if (nextIdx <= unlockedStageMax) {
+        initGame(nextIdx, { resetClock: true, clearRecommendation: true });
+      }
+    });
+
+    document.getElementById("help-btn").addEventListener("click", () => {
+      document.getElementById("help-modal").classList.add("open");
+    });
+    document.getElementById("close-help").addEventListener("click", () => {
+      document.getElementById("help-modal").classList.remove("open");
+    });
+
+    initGame(0, { resetClock: true, clearRecommendation: true });
+    syncSirenUI();
+  </script>
+</body>
+</html>
