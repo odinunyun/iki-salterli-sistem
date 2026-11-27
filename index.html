@@ -606,6 +606,32 @@
       color: #ffffff;
     }
 
+    .event-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.65);
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.18);
+      font-family: monospace;
+      font-size: 0.78rem;
+      color: #fde68a;
+    }
+
+    .event-banner.visible {
+      display: flex;
+    }
+
+    .event-banner.positive {
+      background: rgba(34, 211, 238, 0.14);
+      border-color: rgba(34, 211, 238, 0.65);
+      box-shadow: 0 0 20px rgba(34, 211, 238, 0.18);
+      color: #a5f3fc;
+    }
+
     .sabotage-banner {
       display: none;
       align-items: center;
@@ -731,9 +757,9 @@
       background: var(--panel-inner);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 6px 16px;
+      padding: 6px 14px;
       text-align: center;
-      min-width: 96px;
+      min-width: 92px;
     }
 
     .stat-label {
@@ -755,6 +781,10 @@
     .stat-val.green {
       color: #34d399;
     }
+
+    .instability-low { color: #34d399; }
+    .instability-mid { color: #fbbf24; }
+    .instability-high { color: #f87171; }
 
     .header-actions {
       display: flex;
@@ -2253,6 +2283,14 @@
       </div>
     </div>
 
+    <div class="event-banner" id="event-banner">
+      <div>
+        <span id="event-banner-title">⚡ OLAY KARTI:</span>
+        <strong id="event-banner-desc">—</strong>
+      </div>
+      <span id="event-banner-tag" style="font-size:0.7rem; opacity:0.88;">TUR OLAYI</span>
+    </div>
+
     <div class="sabotage-banner" id="sabotage-banner">
       <div>
         <span>✓ SABOTAJ ÇÖZÜLDÜ — GÜVENLİ ŞALTER ÖNERİSİ:</span>
@@ -2281,6 +2319,10 @@
         <div class="stat-box">
           <div class="stat-label">DENGE SERİSİ</div>
           <div class="stat-val green" id="streak-val">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">KARARSIZLIK</div>
+          <div class="stat-val instability-low" id="instability-val">0%</div>
         </div>
       </div>
 
@@ -2424,7 +2466,7 @@
           </div>
 
           <div class="tip-box">
-            <strong>İpucu:</strong> İlk şaltere bastığında oyun, sayaç ve alarm çalışır. Kademe 5'te bant daralır; 0 veya 100 sınırından son anda kurtarmak ekstra heyecan katar!
+            <strong>İpucu:</strong> Kararsızlık %75 üstüne çıkarsa şalter etkilerinde ±2 sapma oluşabilir; sürpriz olay kartları ise turlara ani fırsat veya kriz getirir.
           </div>
         </div>
 
@@ -2614,8 +2656,7 @@
       </p>
       <ul>
         <li><strong>Şalter Kullanımı:</strong> <strong>ŞALTER A</strong> ve <strong>ŞALTER B</strong> bir değeri anında etkilerken diğer değeri <code>T+1</code> veya <code>T+2</code> tur sonra gecikmeli olarak değiştirir.</li>
-        <li><strong>Başlangıç Kuralı:</strong> Oyuna girdiğinde sistem beklemede durur; ne alarm çalar ne de sayaç ilerler. Herhangi bir şaltere ilk bastığında oyun başlar, sayaç ve alarm çalışır.</li>
-        <li><strong>Kriz &amp; Kurtarış Detayları:</strong> Kademe 5'te bant daralır, şalter ısısı yükseldiğinde kart titrer ve kritik sınıra ramak kala denge kurduğunda <em>Son Anda Kurtarış</em> kaydı düşer.</li>
+        <li><strong>Kararsızlık &amp; Olay Kartları:</strong> Bant dışı sapmalar ve ağır kuyruk etkileri <strong>KARARSIZLIK %</strong> oranını artırır; yüksek kararsızlık şalterlerde ±2 sapma yaratabilir ve sürpriz olay kartları tetiklenebilir.</li>
         <li><strong>Sabotaj Bulmacası (Kademe 2+):</strong> Her 6 turda bir açılan bulmacada verilen 4 kodu sırayla seçerek hacki kırabilirsin.</li>
       </ul>
       <div class="modal-actions">
@@ -2814,6 +2855,24 @@
         osc.connect(gain).connect(this.ctx.destination);
         osc.start(now);
         osc.stop(now + 0.07);
+      }
+
+      playEventCard(positive) {
+        if (!this.enabled) return;
+        this.ensureCtx();
+        const now = this.ctx.currentTime;
+        const freqs = positive ? [480, 640] : [520, 310];
+        freqs.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.075);
+          gain.gain.setValueAtTime(0.13, now + idx * 0.075);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.075 + 0.12);
+          osc.connect(gain).connect(this.ctx.destination);
+          osc.start(now + idx * 0.075);
+          osc.stop(now + idx * 0.075 + 0.13);
+        });
       }
 
       playClutchSave() {
@@ -3055,6 +3114,71 @@
     let sabotageInterval = null;
     let sabotagePuzzle = null;
     let recommendedSwitch = null;
+    let activeEventBanner = null;
+
+    function calculateInstability(stage, resources, queue, faults) {
+      let score = 0;
+      const outISI = resources.ISI < stage.isiSafe[0] || resources.ISI > stage.isiSafe[1];
+      const outYUK = resources.YUK < stage.yukSafe[0] || resources.YUK > stage.yukSafe[1];
+
+      if (outISI) {
+        const dist = resources.ISI < stage.isiSafe[0] ? stage.isiSafe[0] - resources.ISI : resources.ISI - stage.isiSafe[1];
+        score += 18 + Math.min(24, dist * 1.4);
+      }
+      if (outYUK) {
+        const dist = resources.YUK < stage.yukSafe[0] ? stage.yukSafe[0] - resources.YUK : resources.YUK - stage.yukSafe[1];
+        score += 18 + Math.min(24, dist * 1.4);
+      }
+
+      const heavyQueued = queue.filter(q => Math.abs(q.delta) >= 14).length;
+      score += queue.length * 5 + heavyQueued * 7;
+      score += faults.reduce((acc, f) => acc + (f.level === 2 ? 22 : 12), 0);
+
+      if (!outISI && !outYUK && faults.length === 0) {
+        score = Math.max(0, score - 10);
+      }
+      return Math.max(0, Math.min(100, Math.round(score)));
+    }
+
+    function maybeTriggerEventCard(turnNum, stageIdx) {
+      if (stageIdx === 0 || turnNum < 3) return null;
+      if (turnNum % SABOTAGE_TURN_INTERVAL === 0) return null;
+      if (turnNum % 4 !== 3 && Math.random() > 0.28) return null;
+
+      const roll = Math.random();
+      if (roll < 0.36) {
+        const delta = stageIdx >= 4 ? 7 : 5;
+        state.resources.ISI = Math.min(99, state.resources.ISI + delta);
+        return {
+          positive: false,
+          title: "🔥 TERMAL DALGA:",
+          desc: `Çekirdek ısısı aniden +${delta} yükseldi!`,
+          tag: "ISI DALGASI"
+        };
+      }
+      if (roll < 0.72) {
+        const delta = stageIdx >= 4 ? 7 : 5;
+        state.resources.YUK = Math.min(99, state.resources.YUK + delta);
+        return {
+          positive: false,
+          title: "⚡ KAPASİTE SIKIŞMASI:",
+          desc: `Hat yükü beklenmedik şekilde +${delta} arttı!`,
+          tag: "YÜK SIKIŞMASI"
+        };
+      }
+
+      const pullTowardCenter = val => (val > 50 ? Math.max(50, val - 6) : Math.min(50, val + 6));
+      state.resources.ISI = pullTowardCenter(state.resources.ISI);
+      state.resources.YUK = pullTowardCenter(state.resources.YUK);
+      state.switches.A.heat = Math.max(0, state.switches.A.heat - 20);
+      state.switches.B.heat = Math.max(0, state.switches.B.heat - 20);
+      return {
+        positive: true,
+        title: "❄ ACİL SOĞUTMA PENCERESİ:",
+        desc: "ISI/YÜK merkeze 6 puan yaklaştı ve şalter ısıları -20% düştü.",
+        tag: "DESTEK KARTI"
+      };
+    }
 
     function triggerStageScanSweep() {
       const sweep = document.getElementById("stage-scan-sweep");
@@ -3513,6 +3637,7 @@
       if (clearRecommendation) {
         recommendedSwitch = null;
       }
+      activeEventBanner = null;
 
       gameStarted = false;
       manualSirenOverride = null;
@@ -3536,6 +3661,7 @@
         faults: [],
         safeStreak: 0,
         maxStreakReached: 0,
+        instability: 0,
         lastDelta: { ISI: 0, YUK: 0 },
         logs: [],
         switches: null
@@ -3829,7 +3955,8 @@
       const executedTurn = state.turn;
 
       const sign = sw.inverted ? -1 : 1;
-      let instDelta = sw.instant.delta * sign;
+      const jitter = state.instability >= 75 ? (Math.random() < 0.5 ? -2 : 2) : 0;
+      let instDelta = sw.instant.delta * sign + jitter;
       let delDelta = sw.delayed.delta * sign;
 
       if (state.faults.some(f => f.type === "QUEUE_DRIFT")) {
@@ -3869,6 +3996,12 @@
         pushLog(executedTurn, `⚡ Termal/Yük Dalgalanması (${surgeTarget} ${formatDelta(state.resources[surgeTarget] >= 50 ? surgeAmt : -surgeAmt)}).`);
       }
 
+      activeEventBanner = maybeTriggerEventCard(executedTurn, currentStageIdx);
+      if (activeEventBanner) {
+        sfx.playEventCard(activeEventBanner.positive);
+        pushLog(executedTurn, `${activeEventBanner.title} ${activeEventBanner.desc}`);
+      }
+
       state.resources.ISI = Math.round(state.resources.ISI);
       state.resources.YUK = Math.round(state.resources.YUK);
       state.lastDelta = {
@@ -3893,6 +4026,7 @@
       ) {
         state.resources.ISI = Math.max(0, Math.min(100, state.resources.ISI));
         state.resources.YUK = Math.max(0, Math.min(100, state.resources.YUK));
+        state.instability = calculateInstability(stage, state.resources, state.queue, state.faults);
         state.status = "LOST";
         syncSirenState();
         recordStageError(`Kritik sınır çöküşü (ISI: ${state.resources.ISI}, YÜK: ${state.resources.YUK})`);
@@ -3987,6 +4121,8 @@
         }
         document.getElementById("hud-stage-errors").textContent = String(stageErrorCount);
       }
+
+      state.instability = calculateInstability(stage, state.resources, state.queue, state.faults);
 
       if (state.turn >= stage.maxTurns) {
         if (stage.requiredStreak > 0 && state.maxStreakReached < stage.requiredStreak) {
@@ -4134,11 +4270,24 @@
       const minDist = Math.min(isiEdgeDist, yukEdgeDist);
       const proximityDanger = Math.max(0, (32 - minDist) / 32);
       const faultDanger = Math.min(1, state.faults.length * 0.35 + (state.faults.some(f => f.level === 2) ? 0.45 : 0));
-      return Math.max(proximityDanger, faultDanger, sabotageActive ? 0.95 : 0);
+      const instDanger = (state.instability || 0) / 110;
+      return Math.max(proximityDanger, faultDanger, instDanger, sabotageActive ? 0.95 : 0);
     }
 
     function render() {
       const stage = STAGES[currentStageIdx];
+
+      const eventBanner = document.getElementById("event-banner");
+      if (activeEventBanner) {
+        eventBanner.classList.add("visible");
+        eventBanner.classList.toggle("positive", Boolean(activeEventBanner.positive));
+        document.getElementById("event-banner-title").textContent = activeEventBanner.title;
+        document.getElementById("event-banner-desc").textContent = activeEventBanner.desc;
+        document.getElementById("event-banner-tag").textContent = activeEventBanner.tag;
+      } else {
+        eventBanner.classList.remove("visible");
+        eventBanner.classList.remove("positive");
+      }
 
       const banner = document.getElementById("sabotage-banner");
       if (recommendedSwitch) {
@@ -4153,6 +4302,18 @@
         stage.maxTurns === Infinity ? `${state.turn} / ∞` : `${state.turn} / ${stage.maxTurns}`;
       document.getElementById("streak-val").textContent =
         stage.requiredStreak > 0 ? `${state.safeStreak} / ${stage.requiredStreak}` : `${state.safeStreak}`;
+
+      const instVal = document.getElementById("instability-val");
+      const instPct = state.instability || 0;
+      instVal.textContent = `${instPct}%`;
+      instVal.classList.remove("instability-low", "instability-mid", "instability-high");
+      if (instPct >= 70) {
+        instVal.classList.add("instability-high");
+      } else if (instPct >= 35) {
+        instVal.classList.add("instability-mid");
+      } else {
+        instVal.classList.add("instability-low");
+      }
 
       renderStageTabs();
 
@@ -4213,12 +4374,12 @@
       } else if (!gameStarted && state.faults.length === 0) {
         pill.textContent = "BEKLEMEDE";
         severity = "normal";
-      } else if (hasLvl2 || isCrit || sabotageActive) {
+      } else if (hasLvl2 || isCrit || sabotageActive || instPct >= 80) {
         led.classList.add("critical");
         pill.classList.add("critical");
         pill.textContent = sabotageActive ? "SABOTAJ AKTİF" : "KRİTİK ALARM";
         severity = "critical";
-      } else if (state.faults.length > 0) {
+      } else if (state.faults.length > 0 || instPct >= 40) {
         led.classList.add("lvl1");
         pill.classList.add("lvl1");
         pill.textContent = "UYARI";
@@ -4285,7 +4446,8 @@
           lock.style.display = "none";
         }
 
-        sub.textContent = sw.inverted ? `${sw.subtitle} [KUTUP TERS!]` : sw.subtitle;
+        const jitterNote = instPct >= 75 ? " · ±2 KARARSIZ" : "";
+        sub.textContent = sw.inverted ? `${sw.subtitle} [KUTUP TERS!]` : `${sw.subtitle}${jitterNote}`;
 
         const sign = sw.inverted ? -1 : 1;
         const iVal = sw.instant.delta * sign;
@@ -4343,6 +4505,7 @@
     function openLaunchScreen(showNickBox = false) {
       clearSabotageTimer();
       recommendedSwitch = null;
+      activeEventBanner = null;
       gameStarted = false;
       manualSirenOverride = null;
       pauseStageClock();
@@ -4475,6 +4638,7 @@
       state.resources.ISI = 50;
       state.resources.YUK = 50;
       state.faults = [];
+      state.instability = 0;
       state.lastDelta = { ISI: 0, YUK: 0 };
       pushLog(state.turn, `👑 GM: Çekirdek ISI ve YÜK değerleri 50'ye eşitlendi, arızalar temizlendi.`);
       document.getElementById("gm-status-note").textContent = "ISI/YÜK = 50";
