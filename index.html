@@ -503,7 +503,6 @@
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
     }
 
-    /* Gizli GM Kontrol Paneli */
     .gm-panel {
       display: none;
       flex-direction: column;
@@ -554,6 +553,19 @@
       border-color: #d8b4fe;
       background: rgba(168, 85, 247, 0.22);
       color: #fff;
+    }
+
+    .gm-btn.complete-btn {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(52, 211, 153, 0.75);
+      color: #6ee7b7;
+      font-weight: 900;
+    }
+
+    .gm-btn.complete-btn:hover {
+      background: rgba(16, 185, 129, 0.34);
+      border-color: #a7f3d0;
+      color: #ffffff;
     }
 
     .sabotage-banner {
@@ -2130,7 +2142,7 @@
   </div>
 
   <div class="app-shell" id="app-shell">
-    <!-- Gizli GM Kontrol Paneli (admin + şifre ile aktif olur) -->
+    <!-- Gizli GM Kontrol Paneli -->
     <div class="gm-panel" id="gm-panel">
       <div class="gm-panel-top">
         <span>👑 GM TEST KONTROL PANELİ — TÜM KADEMELER AÇIK</span>
@@ -2146,6 +2158,7 @@
         <button type="button" class="gm-btn" id="gm-center-core">ISI/YÜK = 50</button>
         <button type="button" class="gm-btn" id="gm-cool-switches">ŞALTERLERİ SOĞUT</button>
         <button type="button" class="gm-btn" id="gm-trigger-sabotage">SABOTAJ AÇ</button>
+        <button type="button" class="gm-btn complete-btn" id="gm-complete-stage">✓ KADEMEYİ TAMAMLA</button>
       </div>
     </div>
 
@@ -2482,7 +2495,6 @@
           <div class="login-input-group">
             <input type="text" id="username-input" class="login-input" placeholder="Nick yaz..." maxlength="18" autocomplete="off" />
 
-            <!-- admin yazıldığında açılan gizli GM şifre alanı -->
             <div class="gm-pass-box" id="gm-pass-box">
               <label for="gm-password-input" style="display:block; font-family:monospace; font-size:0.72rem; color:#d8b4fe; font-weight:800; margin-bottom:6px;">
                 🔒 ADMIN HESAPLARI İÇİN ŞİFRE GEREKLİ:
@@ -2940,7 +2952,7 @@
     }
 
     function saveUserProfile() {
-      if (!currentUser) return;
+      if (!currentUser || isGmMode) return;
       try {
         localStorage.setItem(
           getStorageKey(currentUser),
@@ -3264,6 +3276,79 @@
       document.getElementById("sabotage-popout-brief").classList.remove("visible");
       document.getElementById("sabotage-puzzle-area").classList.remove("paused");
       document.getElementById("sabotage-modal").classList.remove("open");
+    }
+
+    function completeCurrentStageImmediately(viaGm = false) {
+      if (!state || !currentUser) return;
+      clearSabotageTimer();
+      recommendedSwitch = null;
+
+      const stage = STAGES[currentStageIdx];
+      const completedTurn = stage.maxTurns === Infinity ? state.turn : stage.maxTurns;
+      const totalSec = getCurrentStageElapsedSeconds();
+      const finalErrors = stageErrorCount;
+      const earnedRank = computeRank(currentStageIdx, totalSec, finalErrors);
+
+      state.turn = completedTurn;
+      state.status = "WON";
+      if (state.maxStreakReached < stage.requiredStreak) {
+        state.maxStreakReached = stage.requiredStreak;
+      }
+
+      syncSirenState();
+      sfx.playEnd(true);
+
+      if (!isGmMode) {
+        const candidateRec = {
+          durationSec: totalSec,
+          errors: finalErrors,
+          rank: earnedRank
+        };
+        const existingRec = stageCompletions[currentStageIdx];
+        if (isBetterRecord(candidateRec, existingRec)) {
+          stageCompletions[currentStageIdx] = candidateRec;
+        } else {
+          stageCompletions[currentStageIdx] = {
+            ...existingRec,
+            durationSec: totalSec,
+            errors: finalErrors
+          };
+        }
+
+        if (currentStageIdx + 1 > unlockedStageMax && currentStageIdx + 1 < STAGES.length) {
+          unlockedStageMax = currentStageIdx + 1;
+        }
+        saveUserProfile();
+        renderOperatorHud();
+      }
+
+      pushLog(
+        completedTurn,
+        viaGm
+          ? `👑 GM TEST: ${stage.shortName} doğrudan tamamlandı (${formatDurationReadable(totalSec)}, ${finalErrors} hata · Rütbe: ${earnedRank}).`
+          : `BAŞARILI! ${stage.shortName} ${formatDurationReadable(totalSec)}, ${finalErrors} hata · Rütbe: ${earnedRank}`
+      );
+
+      if (viaGm) {
+        document.getElementById("gm-status-note").textContent = `${stage.shortName} TAMAMLANDI`;
+      }
+
+      render();
+      showEndModal({
+        won: true,
+        desc: viaGm
+          ? `👑 GM Modu: ${stage.shortName} test amaçlı başarıyla tamamlandı! ${
+              currentStageIdx + 1 < STAGES.length ? `${STAGES[currentStageIdx + 1].shortName} hazır.` : "Tüm kademeler incelendi."
+            }`
+          : `${stage.shortName} başarıyla tamamlandı! ${
+              currentStageIdx + 1 < STAGES.length ? `${STAGES[currentStageIdx + 1].shortName} kilidi açıldı.` : ""
+            }`,
+        durationSec: totalSec,
+        errors: finalErrors,
+        maxStreak: state.maxStreakReached,
+        completedTurn,
+        rank: earnedRank
+      });
     }
 
     function initGame(stageIdx = currentStageIdx, options = {}) {
@@ -3955,7 +4040,10 @@
       const isCrit = state.resources.ISI <= 12 || state.resources.ISI >= 88 || state.resources.YUK <= 12 || state.resources.YUK >= 88;
       let severity = "normal";
 
-      if (!gameStarted && state.faults.length === 0) {
+      if (state.status === "WON") {
+        pill.textContent = "TAMAMLANDI";
+        severity = "normal";
+      } else if (!gameStarted && state.faults.length === 0) {
         pill.textContent = "BEKLEMEDE";
         severity = "normal";
       } else if (hasLvl2 || isCrit || sabotageActive) {
@@ -4241,6 +4329,11 @@
       if (!gameStarted) activateGameOnFirstSwitch();
       document.getElementById("gm-status-note").textContent = "SABOTAJ TETİKLENDİ";
       startSabotageMiniGame();
+    });
+
+    document.getElementById("gm-complete-stage").addEventListener("click", () => {
+      if (!isGmMode || !currentUser || !state) return;
+      completeCurrentStageImmediately(true);
     });
 
     document.getElementById("siren-beacon").addEventListener("click", e => {
