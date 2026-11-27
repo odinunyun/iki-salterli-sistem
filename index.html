@@ -1025,7 +1025,7 @@
       box-shadow: inset 0 0 22px rgba(239, 68, 68, 0.22);
     }
 
-    /* Sabotaj Başarılı Olunca Hedef Şalter Yeşil Işıldar */
+    /* Sabotaj Başarılı Olunca Şalter Önerisi Yeşil Vurgusu */
     .sw-card.recommended-green {
       border-color: #10b981 !important;
       background: radial-gradient(circle at top right, rgba(16, 185, 129, 0.2), var(--panel) 72%);
@@ -1925,16 +1925,16 @@
   </style>
 </head>
 <body>
-  <div class="siren-ambient-flash active" id="siren-ambient"></div>
+  <div class="siren-ambient-flash" id="siren-ambient"></div>
   <div class="screen-frame-glow" id="screen-glow"></div>
 
   <!-- Sol Üst Döner Kırmızı Radyoaktif Siren Alarmı + Operatör Kronometre Paneli -->
   <div class="top-left-hud">
-    <button class="siren-beacon-btn active" id="siren-beacon" title="Radyoaktif Siren & Gerilim Müziğini Aç/Kapat">
+    <button class="siren-beacon-btn" id="siren-beacon" title="Radyoaktif Siren & Gerilim Müziğini Aç/Kapat">
       <div class="beacon-rotor"></div>
       <div class="beacon-core">
         <span class="beacon-icon">☢</span>
-        <span id="siren-label">AKTİF</span>
+        <span id="siren-label">BEKLE</span>
       </div>
     </button>
 
@@ -1981,7 +1981,7 @@
         <div>
           <div class="title-row">
             <h1>İKİ ŞALTERLİ SİSTEM</h1>
-            <span class="status-pill" id="status-pill">STABİL</span>
+            <span class="status-pill" id="status-pill">BEKLEMEDE</span>
           </div>
           <div class="subtitle-text" id="stage-subtitle">Kademe 1: Kalibrasyon (Kolay)</div>
         </div>
@@ -2140,12 +2140,12 @@
             </div>
 
             <div class="fault-box" id="fault-list">
-              Arıza yok. Değerleri güvenli bantta tutarak istikrarı koru.
+              Arıza yok. İlk şaltere bastığında sayaç ve alarm aktifleşir.
             </div>
           </div>
 
           <div class="tip-box">
-            <strong>İpucu:</strong> 2. kademeden itibaren her 6 turda bir sabotaj gelir. Her doğru kod +5s / +3s / +2s süre kazandırır; yanlış seçimde süre bitene kadar deneyebilirsin!
+            <strong>İpucu:</strong> Herhangi bir şaltere bastığında oyun başlar, sayaç ve alarm çalışır. 2. kademeden itibaren her 6 turda bir sabotaj gelir.
           </div>
         </div>
 
@@ -2284,6 +2284,7 @@
       <h2 style="color: var(--cyan);">? NASIL OYNANIR</h2>
       <p>Amacın <strong>ISI</strong> ve <strong>YÜK</strong> değerlerini <code>0</code> veya <code>100</code> sınırına çarptırmadan kademeleri sırayla açmaktır.</p>
       <ul>
+        <li><strong>Başlangıç Davranışı:</strong> Giriş yaptığında alarm ve sayaç bekler; herhangi bir şaltere ilk bastığında oyun başlar, sayaç ve alarm çalışır.</li>
         <li><strong>Sabotaj Mini-Oyunu (Kademe 2+):</strong> Her 6 turda bir 12 düğümlü karıştırılmış hack bulmacası açılır. Açıklama penceresinde <strong>TAMAM</strong>'a bastığında sayaç başlar; doğru adımlarda <strong>+5s, +3s, +2s</strong> süre eklenir, yanlış seçimde sıra başa sarar ve süre bitene kadar deneyebilirsin.</li>
         <li><strong>Kuyruk Tahmini:</strong> İleri kademelerde <code>T+2</code> kuyruğundaki sinyaller yaklaşık (<code>~+15</code>) veya gizli (<code>??</code>) görünür; <code>T+1</code> olunca netleşir.</li>
         <li><strong>Kademe Özet Raporu:</strong> Her kademe bitiminde süre, hata, denge serisi ve <code>S / A / B</code> rütbe dökümü ekrana yansır.</li>
@@ -2351,6 +2352,7 @@
       }
 
       startRadioactiveSiren() {
+        if (!this.enabled) return;
         if (this.sirenActive) {
           if (this.ctx && this.ctx.state === "suspended") {
             this.ctx.resume();
@@ -2446,10 +2448,14 @@
 
       stopRadioactiveSiren() {
         if (!this.sirenActive || !this.sirenNodes) return;
-        const now = this.ctx.currentTime;
+        const now = this.ctx ? this.ctx.currentTime : 0;
         const nodes = this.sirenNodes;
-        nodes.masterGain.gain.setValueAtTime(Math.max(0.0001, nodes.masterGain.gain.value), now);
-        nodes.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+        try {
+          if (this.ctx && nodes.masterGain) {
+            nodes.masterGain.gain.setValueAtTime(Math.max(0.0001, nodes.masterGain.gain.value), now);
+            nodes.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+          }
+        } catch (_) {}
 
         setTimeout(() => {
           try {
@@ -2459,7 +2465,7 @@
             nodes.sirenLfo.stop();
             nodes.masterGain.disconnect();
           } catch (_) {}
-        }, 280);
+        }, 220);
 
         this.sirenNodes = null;
         this.sirenActive = false;
@@ -2619,7 +2625,8 @@
 
     let currentStageIdx = 0;
     let state = null;
-    let sirenDesiredOn = true;
+    let gameStarted = false;
+    let manualSirenOverride = null; // null: otomatik (oyun başlayınca aktif), true/false: kullanıcı manuel aç/kapat
     let leaderboardFilter = "all";
 
     let currentUser = null;
@@ -2639,6 +2646,11 @@
     let sabotageInterval = null;
     let sabotagePuzzle = null;
     let recommendedSwitch = null;
+
+    function isSirenShouldBeActive() {
+      if (manualSirenOverride !== null) return manualSirenOverride;
+      return gameStarted && state && state.status === "PLAYING";
+    }
 
     function shuffleArray(arr) {
       const copy = [...arr];
@@ -2812,24 +2824,20 @@
     }
 
     function resumeStageClock() {
-      if (!currentUser) return;
+      if (!currentUser || !gameStarted) return;
       activeRunStartMs = Date.now();
       if (timerInterval) clearInterval(timerInterval);
       updateTimerDisplay();
       timerInterval = setInterval(updateTimerDisplay, 250);
     }
 
-    function startContinuousStageClock(resetStageTotals = false) {
-      if (resetStageTotals) {
-        stageAccumulatedMs = 0;
-        stageErrorCount = 0;
-      }
-      resumeStageClock();
-    }
-
     function updateTimerDisplay() {
       const el = document.getElementById("hud-timer");
-      if (!el || !currentUser) return;
+      if (!el) return;
+      if (!currentUser || !gameStarted) {
+        el.textContent = "00:00";
+        return;
+      }
       el.textContent = formatDuration(getCurrentStageElapsedSeconds());
     }
 
@@ -2899,43 +2907,36 @@
       });
     }
 
-    function syncSirenUI() {
+    function syncSirenState() {
+      const active = isSirenShouldBeActive();
       const btn = document.getElementById("siren-beacon");
       const lbl = document.getElementById("siren-label");
       const ambient = document.getElementById("siren-ambient");
-      btn.classList.toggle("active", sirenDesiredOn);
-      ambient.classList.toggle("active", sirenDesiredOn);
-      lbl.textContent = sirenDesiredOn ? "AKTİF" : "KAPALI";
-    }
 
-    function ensureSirenAudioRunning() {
-      if (!sirenDesiredOn) return;
-      if (!sfx.sirenActive) {
-        sfx.startRadioactiveSiren();
-      } else if (sfx.ctx && sfx.ctx.state === "suspended") {
-        sfx.ctx.resume();
+      btn.classList.toggle("active", active);
+      ambient.classList.toggle("active", active);
+
+      if (!gameStarted && manualSirenOverride === null) {
+        lbl.textContent = "BEKLE";
+      } else {
+        lbl.textContent = active ? "AKTİF" : "KAPALI";
       }
-      syncSirenUI();
+
+      if (active) {
+        sfx.startRadioactiveSiren();
+        if (state) {
+          sfx.updateDangerIntensity(computeDangerFactor());
+        }
+      } else {
+        sfx.stopRadioactiveSiren();
+      }
     }
 
     window.addEventListener("DOMContentLoaded", () => {
-      syncSirenUI();
+      syncSirenState();
       renderLeaderboard();
-      try {
-        sfx.startRadioactiveSiren();
-      } catch (_) {}
       setTimeout(() => document.getElementById("username-input").focus(), 80);
     });
-
-    const unlockAudioHandler = () => {
-      ensureSirenAudioRunning();
-      if (sfx.ctx && sfx.ctx.state === "running") {
-        window.removeEventListener("pointerdown", unlockAudioHandler);
-        window.removeEventListener("keydown", unlockAudioHandler);
-      }
-    };
-    window.addEventListener("pointerdown", unlockAudioHandler);
-    window.addEventListener("keydown", unlockAudioHandler);
 
     function randInt(min, max) {
       return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -3001,10 +3002,21 @@
     }
 
     function initGame(stageIdx = currentStageIdx, options = {}) {
-      const { resetClock = false, clearRecommendation = true } = options;
+      const { resetClock = true, clearRecommendation = true } = options;
       clearSabotageTimer();
       if (clearRecommendation) {
         recommendedSwitch = null;
+      }
+
+      // Kademe / sıfırlama yapıldığında oyun henüz şaltere basılmadığı için BEKLEMEDE başlar
+      gameStarted = false;
+      manualSirenOverride = null;
+      pauseStageClock();
+
+      if (resetClock) {
+        stageAccumulatedMs = 0;
+        activeRunStartMs = null;
+        stageErrorCount = 0;
       }
 
       currentStageIdx = stageIdx;
@@ -3024,14 +3036,28 @@
         switches: null
       };
       state.switches = generateSwitches(stage, state.resources);
-      pushLog(1, `SİSTEM BAŞLATILDI — ${stage.label}`);
+      pushLog(1, `${stage.label} hazır. Başlatmak için ŞALTER A veya ŞALTER B'ye bas.`);
       document.getElementById("end-modal").classList.remove("open");
 
       if (currentUser) {
-        startContinuousStageClock(resetClock);
         renderOperatorHud();
       }
+      syncSirenState();
       render();
+    }
+
+    function activateGameOnFirstSwitch() {
+      if (gameStarted) return;
+      gameStarted = true;
+      stageAccumulatedMs = 0;
+      stageErrorCount = 0;
+      activeRunStartMs = Date.now();
+      if (timerInterval) clearInterval(timerInterval);
+      updateTimerDisplay();
+      timerInterval = setInterval(updateTimerDisplay, 250);
+      pushLog(state.turn, `⚡ OYUN BAŞLADI — Sayaç ve alarm aktif.`);
+      syncSirenState();
+      renderOperatorHud();
     }
 
     function pickOptimalSwitch() {
@@ -3259,7 +3285,12 @@
     function stepTurn(choice) {
       if (!currentUser || sabotageActive) return;
       if (state.status !== "PLAYING") return;
-      ensureSirenAudioRunning();
+
+      if (!gameStarted) {
+        activateGameOnFirstSwitch();
+      } else {
+        syncSirenState();
+      }
 
       const stage = STAGES[currentStageIdx];
       const sw = state.switches[choice];
@@ -3348,6 +3379,7 @@
         state.resources.ISI = Math.max(0, Math.min(100, state.resources.ISI));
         state.resources.YUK = Math.max(0, Math.min(100, state.resources.YUK));
         state.status = "LOST";
+        syncSirenState();
         recordStageError(`Kritik sınır çöküşü (ISI: ${state.resources.ISI}, YÜK: ${state.resources.YUK})`);
         document.getElementById("hud-stage-errors").textContent = String(stageErrorCount);
         sfx.playEnd(false);
@@ -3431,6 +3463,7 @@
       if (state.turn >= stage.maxTurns) {
         if (stage.requiredStreak > 0 && state.maxStreakReached < stage.requiredStreak) {
           state.status = "LOST";
+          syncSirenState();
           recordStageError(`Yetersiz Denge Serisi (${state.maxStreakReached}/${stage.requiredStreak})`);
           document.getElementById("hud-stage-errors").textContent = String(stageErrorCount);
           sfx.playEnd(false);
@@ -3448,6 +3481,7 @@
         }
 
         state.status = "WON";
+        syncSirenState();
         sfx.playEnd(true);
         const totalSec = getCurrentStageElapsedSeconds();
         const finalErrors = stageErrorCount;
@@ -3629,8 +3663,9 @@
         }
       });
 
-      const dangerFactor = computeDangerFactor();
-      sfx.updateDangerIntensity(dangerFactor);
+      if (isSirenShouldBeActive()) {
+        sfx.updateDangerIntensity(computeDangerFactor());
+      }
 
       const led = document.getElementById("main-led");
       const pill = document.getElementById("status-pill");
@@ -3641,7 +3676,10 @@
       const isCrit = state.resources.ISI <= 12 || state.resources.ISI >= 88 || state.resources.YUK <= 12 || state.resources.YUK >= 88;
       let severity = "normal";
 
-      if (hasLvl2 || isCrit || sabotageActive) {
+      if (!gameStarted && state.faults.length === 0) {
+        pill.textContent = "BEKLEMEDE";
+        severity = "normal";
+      } else if (hasLvl2 || isCrit || sabotageActive) {
         led.classList.add("critical");
         pill.classList.add("critical");
         pill.textContent = sabotageActive ? "SABOTAJ AKTİF" : "KRİTİK ALARM";
@@ -3675,7 +3713,9 @@
       const fList = document.getElementById("fault-list");
       fList.innerHTML = "";
       if (state.faults.length === 0) {
-        fList.textContent = "Arıza yok. Değerleri güvenli bantta tutarak istikrarı koru.";
+        fList.textContent = gameStarted
+          ? "Arıza yok. Değerleri güvenli bantta tutarak istikrarı koru."
+          : "Arıza yok. İlk şaltere bastığında sayaç ve alarm aktifleşir.";
       } else {
         state.faults.forEach(f => {
           const item = document.createElement("div");
@@ -3780,22 +3820,21 @@
       loadUserProfile(currentUser);
       document.getElementById("login-modal").classList.remove("open");
 
-      ensureSirenAudioRunning();
       initGame(0, { resetClock: true, clearRecommendation: true });
     });
 
     document.getElementById("switch-user-btn").addEventListener("click", () => {
       clearSabotageTimer();
       recommendedSwitch = null;
-      if (timerInterval) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-      }
+      gameStarted = false;
+      manualSirenOverride = null;
+      pauseStageClock();
       currentUser = null;
       stageAccumulatedMs = 0;
       activeRunStartMs = null;
       stageErrorCount = 0;
       renderOperatorHud();
+      syncSirenState();
       document.getElementById("username-input").value = "";
       document.getElementById("login-modal").classList.add("open");
       setTimeout(() => document.getElementById("username-input").focus(), 60);
@@ -3803,14 +3842,9 @@
 
     document.getElementById("siren-beacon").addEventListener("click", e => {
       e.stopPropagation();
-      sirenDesiredOn = !sirenDesiredOn;
-      if (sirenDesiredOn) {
-        sfx.startRadioactiveSiren();
-        sfx.updateDangerIntensity(computeDangerFactor());
-      } else {
-        sfx.stopRadioactiveSiren();
-      }
-      syncSirenUI();
+      const currentlyActive = isSirenShouldBeActive();
+      manualSirenOverride = !currentlyActive;
+      syncSirenState();
     });
 
     document.getElementById("btn-a").addEventListener("click", () => stepTurn("A"));
@@ -3835,18 +3869,21 @@
         render();
         return;
       }
-      ensureSirenAudioRunning();
-      const isSameStage = targetStage === currentStageIdx;
-      initGame(targetStage, { resetClock: !isSameStage, clearRecommendation: true });
+      initGame(targetStage, { resetClock: true, clearRecommendation: true });
     });
 
     document.getElementById("sound-btn").addEventListener("click", e => {
       sfx.enabled = !sfx.enabled;
       e.target.textContent = sfx.enabled ? "🔊 SES AÇIK" : "🔇 SES KAPALI";
+      if (!sfx.enabled) {
+        sfx.stopRadioactiveSiren();
+      } else {
+        syncSirenState();
+      }
     });
 
-    document.getElementById("reset-btn").addEventListener("click", () => initGame(currentStageIdx, { resetClock: false, clearRecommendation: true }));
-    document.getElementById("end-retry").addEventListener("click", () => initGame(currentStageIdx, { resetClock: false, clearRecommendation: true }));
+    document.getElementById("reset-btn").addEventListener("click", () => initGame(currentStageIdx, { resetClock: true, clearRecommendation: true }));
+    document.getElementById("end-retry").addEventListener("click", () => initGame(currentStageIdx, { resetClock: true, clearRecommendation: true }));
     document.getElementById("end-next").addEventListener("click", () => {
       const nextIdx = Math.min(STAGES.length - 1, currentStageIdx + 1);
       if (nextIdx <= unlockedStageMax) {
@@ -3862,7 +3899,6 @@
     });
 
     initGame(0, { resetClock: true, clearRecommendation: true });
-    syncSirenUI();
   </script>
 </body>
 </html>
