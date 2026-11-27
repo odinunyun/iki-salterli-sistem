@@ -31,9 +31,10 @@
       min-height: 100vh;
       background-color: var(--bg);
       background-image:
+        radial-gradient(circle at 50% 0%, rgba(34, 211, 238, 0.06), transparent 55%),
         linear-gradient(rgba(30, 41, 59, 0.14) 1px, transparent 1px),
         linear-gradient(90deg, rgba(30, 41, 59, 0.14) 1px, transparent 1px);
-      background-size: 36px 36px;
+      background-size: 100% 100%, 36px 36px, 36px 36px;
       color: var(--text);
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
       display: flex;
@@ -43,14 +44,46 @@
       overflow-x: hidden;
     }
 
+    .stage-scan-sweep {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 940;
+      opacity: 0;
+      background: linear-gradient(
+        180deg,
+        transparent 0%,
+        rgba(34, 211, 238, 0.03) 42%,
+        rgba(34, 211, 238, 0.16) 50%,
+        rgba(34, 211, 238, 0.03) 58%,
+        transparent 100%
+      );
+      transform: translateY(-100%);
+    }
+
+    .stage-scan-sweep.active {
+      animation: scanSweepAnim 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes scanSweepAnim {
+      0% {
+        opacity: 0.95;
+        transform: translateY(-90%);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(100%);
+      }
+    }
+
     .siren-ambient-flash {
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: 950;
       opacity: 0;
-      background: radial-gradient(circle at 48px 48px, rgba(239, 68, 68, 0.34) 0%, rgba(220, 38, 38, 0.14) 38%, rgba(185, 28, 28, 0.05) 75%, transparent 100%);
-      box-shadow: inset 0 0 90px rgba(239, 68, 68, 0.32);
+      background: radial-gradient(circle at 48px 48px, rgba(239, 68, 68, 0.36) 0%, rgba(220, 38, 38, 0.15) 38%, rgba(185, 28, 28, 0.05) 75%, transparent 100%);
+      box-shadow: inset 0 0 90px rgba(239, 68, 68, 0.34);
       transition: opacity 0.3s ease;
     }
 
@@ -58,14 +91,18 @@
       animation: ambientSirenFlash var(--siren-speed, 1.15s) infinite alternate ease-in-out;
     }
 
+    .siren-ambient-flash.extreme {
+      background: radial-gradient(circle at 50% 50%, rgba(239, 68, 68, 0.12) 0%, rgba(220, 38, 38, 0.24) 72%, rgba(153, 27, 27, 0.38) 100%);
+    }
+
     @keyframes ambientSirenFlash {
       0% {
         opacity: 0.18;
-        box-shadow: inset 0 0 45px rgba(239, 68, 68, 0.16);
+        box-shadow: inset 0 0 45px rgba(239, 68, 68, 0.18);
       }
       100% {
         opacity: 1;
-        box-shadow: inset 0 0 130px rgba(255, 55, 55, 0.56);
+        box-shadow: inset 0 0 135px rgba(255, 55, 55, 0.62);
       }
     }
 
@@ -501,6 +538,7 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      transition: border-color 0.25s, box-shadow 0.25s;
     }
 
     .gm-panel {
@@ -877,7 +915,7 @@
       border-radius: 9px;
       padding: 14px;
       margin-bottom: 12px;
-      transition: border-color 0.25s;
+      transition: border-color 0.25s, box-shadow 0.25s;
     }
 
     .telemetry-box:last-child {
@@ -886,10 +924,25 @@
 
     .telemetry-box.warn {
       border-color: var(--amber);
+      box-shadow: inset 0 0 14px rgba(245, 158, 11, 0.08);
     }
 
     .telemetry-box.danger {
       border-color: var(--red);
+      box-shadow: inset 0 0 18px rgba(239, 68, 68, 0.14);
+    }
+
+    .telemetry-box.extreme-edge {
+      animation: edgePulse 0.55s infinite alternate ease-in-out;
+    }
+
+    @keyframes edgePulse {
+      0% {
+        box-shadow: inset 0 0 14px rgba(239, 68, 68, 0.18), 0 0 0 rgba(239, 68, 68, 0);
+      }
+      100% {
+        box-shadow: inset 0 0 28px rgba(255, 65, 65, 0.36), 0 0 16px rgba(239, 68, 68, 0.25);
+      }
     }
 
     .tel-top {
@@ -950,6 +1003,34 @@
       overflow: hidden;
     }
 
+    .bar-track::before,
+    .bar-track::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 10%;
+      z-index: 1;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(239, 68, 68, 0.14),
+        rgba(239, 68, 68, 0.14) 4px,
+        transparent 4px,
+        transparent 8px
+      );
+    }
+
+    .bar-track::before {
+      left: 0;
+      border-right: 1px dashed rgba(239, 68, 68, 0.35);
+    }
+
+    .bar-track::after {
+      right: 0;
+      border-left: 1px dashed rgba(239, 68, 68, 0.35);
+    }
+
     .safe-band-zone {
       position: absolute;
       top: 0;
@@ -962,6 +1043,8 @@
     }
 
     .bar-fill {
+      position: relative;
+      z-index: 3;
       height: 100%;
       background: linear-gradient(90deg, #0284c7, #22d3ee);
       transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s;
@@ -1027,11 +1110,18 @@
     .q-entry {
       display: flex;
       justify-content: space-between;
+      align-items: center;
       font-family: monospace;
       font-size: 0.8rem;
       background: rgba(255, 255, 255, 0.03);
+      border: 1px solid transparent;
       padding: 4px 8px;
       border-radius: 5px;
+    }
+
+    .q-entry.heavy-hit {
+      border-color: rgba(245, 158, 11, 0.35);
+      background: rgba(245, 158, 11, 0.06);
     }
 
     .q-approx {
@@ -2100,6 +2190,7 @@
   </style>
 </head>
 <body>
+  <div class="stage-scan-sweep" id="stage-scan-sweep"></div>
   <div class="siren-ambient-flash" id="siren-ambient"></div>
   <div class="screen-frame-glow" id="screen-glow"></div>
 
@@ -2674,7 +2765,7 @@
         const now = this.ctx.currentTime;
         const n = this.sirenNodes;
 
-        n.masterGain.gain.setTargetAtTime(0.15 + clamped * 0.14, now, 0.08);
+        n.masterGain.gain.setTargetAtTime(0.15 + clamped * 0.15, now, 0.08);
         n.droneOsc.frequency.setTargetAtTime(52 + clamped * 28, now, 0.08);
         n.droneFilter.frequency.setTargetAtTime(140 + clamped * 260, now, 0.08);
         n.pulseLfo.frequency.setTargetAtTime(1.8 + clamped * 4.2, now, 0.08);
@@ -2740,6 +2831,55 @@
           osc.start(now + i * 0.07);
           osc.stop(now + i * 0.07 + 0.15);
         });
+      }
+
+      playFaultClear() {
+        if (!this.enabled) return;
+        this.ensureCtx();
+        const now = this.ctx.currentTime;
+        [440, 554.37, 659.25].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + i * 0.055);
+          gain.gain.setValueAtTime(0.11, now + i * 0.055);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.13);
+          osc.connect(gain).connect(this.ctx.destination);
+          osc.start(now + i * 0.055);
+          osc.stop(now + i * 0.055 + 0.14);
+        });
+      }
+
+      playCooldownLock() {
+        if (!this.enabled) return;
+        this.ensureCtx();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "square";
+        osc.frequency.setValueAtTime(165, now);
+        osc.frequency.exponentialRampToValueAtTime(72, now + 0.14);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      }
+
+      playEdgeWarning() {
+        if (!this.enabled) return;
+        this.ensureCtx();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(92, now);
+        osc.frequency.exponentialRampToValueAtTime(64, now + 0.12);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.14);
       }
 
       playHackTone(ok) {
@@ -2915,6 +3055,14 @@
     let sabotageInterval = null;
     let sabotagePuzzle = null;
     let recommendedSwitch = null;
+
+    function triggerStageScanSweep() {
+      const sweep = document.getElementById("stage-scan-sweep");
+      if (!sweep) return;
+      sweep.classList.remove("active");
+      void sweep.offsetWidth;
+      sweep.classList.add("active");
+    }
 
     function isSirenShouldBeActive() {
       if (manualSirenOverride !== null) return manualSirenOverride;
@@ -3194,6 +3342,14 @@
       btn.classList.toggle("active", active);
       ambient.classList.toggle("active", active);
 
+      const isExtreme =
+        state &&
+        (state.resources.ISI <= 10 ||
+          state.resources.ISI >= 90 ||
+          state.resources.YUK <= 10 ||
+          state.resources.YUK >= 90);
+      ambient.classList.toggle("extreme", Boolean(active && isExtreme));
+
       if (!gameStarted && manualSirenOverride === null) {
         lbl.textContent = "BEKLE";
       } else {
@@ -3390,6 +3546,7 @@
 
       if (currentUser) {
         renderOperatorHud();
+        triggerStageScanSweep();
       }
       syncSirenState();
       render();
@@ -3661,6 +3818,7 @@
       if (sw.heat >= 100) {
         sw.lockedTurns = Math.max(sw.lockedTurns, 1);
         sw.heat = 40;
+        sfx.playCooldownLock();
         pushLog(state.turn, `ŞALTER ${choice} AŞIRI ISINDI — 1 tur soğuma moduna girdi.`);
       }
 
@@ -3762,6 +3920,13 @@
       if (wasInDangerBefore && inSafeISI && inSafeYUK) {
         sfx.playClutchSave();
         pushLog(executedTurn, `🛡 SON ANDA KURTARILDI! Kritik sınırdan güvenli banda çekildi.`);
+      } else if (
+        state.resources.ISI <= 8 ||
+        state.resources.ISI >= 92 ||
+        state.resources.YUK <= 8 ||
+        state.resources.YUK >= 92
+      ) {
+        sfx.playEdgeWarning();
       }
 
       if (inSafeISI && inSafeYUK) {
@@ -3772,6 +3937,7 @@
         if (state.safeStreak >= 2 && state.faults.length > 0) {
           const cleared = state.faults.shift();
           state.safeStreak = 0;
+          sfx.playFaultClear();
           pushLog(executedTurn, `Denge sağlandı → ${cleared.label} temizlendi.`);
         }
       } else {
@@ -4014,9 +4180,12 @@
         const bar = document.getElementById(`bar-${lower}`);
         const box = document.getElementById(`box-${lower}`);
         bar.style.width = `${val}%`;
-        box.classList.remove("warn", "danger");
+        box.classList.remove("warn", "danger", "extreme-edge");
 
-        if (val <= 12 || val >= 88) {
+        if (val <= 10 || val >= 90) {
+          bar.style.background = "linear-gradient(90deg, #dc2626, #ff6b6b)";
+          box.classList.add("danger", "extreme-edge");
+        } else if (val <= 12 || val >= 88) {
           bar.style.background = "linear-gradient(90deg, #dc2626, #f87171)";
           box.classList.add("danger");
         } else if (val < safe[0] || val > safe[1]) {
@@ -4027,9 +4196,7 @@
         }
       });
 
-      if (isSirenShouldBeActive()) {
-        sfx.updateDangerIntensity(computeDangerFactor());
-      }
+      syncSirenState();
 
       const led = document.getElementById("main-led");
       const pill = document.getElementById("status-pill");
@@ -4149,9 +4316,11 @@
       }
       items.forEach(item => {
         const div = document.createElement("div");
-        div.className = "q-entry";
+        const isHeavy = Math.abs(item.delta) >= 14;
+        const icon = item.resource === "ISI" ? "🔥" : "⚡";
+        div.className = `q-entry ${isHeavy ? "heavy-hit" : ""}`;
         div.innerHTML = `
-          <span>[${item.source}] ${item.resource}</span>
+          <span>${icon} [${item.source}] ${item.resource}</span>
           ${formatMaskedQueueValue(item, isT2)}
         `;
         box.appendChild(div);
